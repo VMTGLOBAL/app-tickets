@@ -4,7 +4,8 @@ namespace Viamatica.Tickets.Api.Datos;
 
 // Formato de los archivos de data/ (sección 7 del modelo).
 
-public record UsuarioSemilla(string Alias, string Nombre, string? Correo, TipoUsuario Tipo, bool Activo);
+public record UsuarioSemilla(
+    string Alias, string Nombre, string? Correo, bool EsAdministrador, bool Activo, string? ClaveInicial);
 
 public record ProyectoSemilla(
     string Clave,
@@ -20,7 +21,7 @@ public record TransicionSemilla(string Nombre, string Origen, string Destino);
 
 public record TicketSemilla(
     string Proyecto,
-    int Numero,
+    int? Numero,
     TipoTicket Tipo,
     string Titulo,
     string? Descripcion,

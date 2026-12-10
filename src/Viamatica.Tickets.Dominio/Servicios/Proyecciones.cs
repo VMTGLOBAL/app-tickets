@@ -60,7 +60,7 @@ internal static class Proyecciones
     {
         var resumen = Resumen(ticket, proyecto, usuarios);
         var comentarios = ticket.Comentarios.OrderBy(c => c.Fecha).ThenBy(c => c.Id)
-            .Select(c => new ComentarioDto(Persona(usuarios, c.AutorId), c.Texto, c.Fecha));
+            .Select(c => new ComentarioDto(Persona(usuarios, c.AutorId), c.Via, c.Texto, c.Fecha));
 
         return new TicketDetalle(
             resumen.Clave, resumen.Tipo, resumen.Titulo, resumen.Prioridad, resumen.Estado, resumen.Categoria,
@@ -83,7 +83,7 @@ internal static class Proyecciones
             .OrderByDescending(c => c.Fecha)
             .ThenByDescending(c => c.Id)
             .Select(c => new CambioDto(
-                Persona(usuarios, c.AutorId), c.Fecha, c.Campo, c.ValorAnterior, c.ValorNuevo))];
+                Persona(usuarios, c.AutorId), c.Via, c.Fecha, c.Campo, c.ValorAnterior, c.ValorNuevo))];
 
     private static IReadOnlyList<string> Etiquetas(Ticket ticket) =>
         [.. ticket.Etiquetas.Select(e => e.Nombre).Order()];

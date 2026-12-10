@@ -20,9 +20,13 @@ public class FiltroErroresApi : IEndpointFilter
         {
             return Responder(error.Message, StatusCodes.Status404NotFound);
         }
-        catch (ActorNoValido error)
+        catch (NoAutenticado error)
         {
             return Responder(error.Message, StatusCodes.Status401Unauthorized);
+        }
+        catch (NoAutorizado error)
+        {
+            return Responder(error.Message, StatusCodes.Status403Forbidden);
         }
     }
 

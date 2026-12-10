@@ -4,7 +4,35 @@ namespace Viamatica.Tickets.Dominio;
 
 public record PersonaDto(string Alias, string Nombre);
 
-public record UsuarioDto(string Alias, string Nombre, string Correo, TipoUsuario Tipo);
+public record UsuarioDto(string Alias, string Nombre, string Correo, bool EsAdministrador);
+
+/// <summary>Lo que ve un administrador, incluidos los usuarios inactivos.</summary>
+public record UsuarioAdministradoDto(
+    string Alias, string Nombre, string Correo, bool EsAdministrador, bool Activo);
+
+public record CrearUsuarioSolicitud(
+    string Alias, string Nombre, string Correo, string ClaveInicial, bool EsAdministrador);
+
+public record RestablecerClaveSolicitud(string ClaveNueva);
+
+public record CambiarActivoSolicitud(bool Activo);
+
+// Acceso y perfil
+
+public record IngresarSolicitud(string Alias, string Clave);
+
+public record UsuarioSesion(string Alias, string Nombre, bool EsAdministrador);
+
+public record IngresoDto(string Token, DateTime ExpiraEl, UsuarioSesion Usuario);
+
+public record CambiarClaveSolicitud(string ClaveActual, string ClaveNueva);
+
+public record CrearTokenSolicitud(string Nombre);
+
+public record TokenPersonalDto(int Id, string Nombre, string Prefijo, DateTime CreadoEl, DateTime? UltimoUsoEl);
+
+/// <summary>La única respuesta que lleva el token en claro.</summary>
+public record TokenCreadoDto(int Id, string Nombre, string Prefijo, string Token);
 
 // Proyectos y flujo
 
@@ -42,7 +70,8 @@ public record CrearTicketSolicitud(
     string Titulo,
     string? Descripcion = null,
     Prioridad? Prioridad = null,
-    IReadOnlyList<string>? Etiquetas = null);
+    IReadOnlyList<string>? Etiquetas = null,
+    string? Responsable = null);
 
 /// <summary>Solo cambia los campos que llegan.</summary>
 public record EditarTicketSolicitud(
@@ -62,9 +91,10 @@ public record TransicionSolicitud(
 
 public record ComentarioSolicitud(string Texto);
 
-public record ComentarioDto(PersonaDto Autor, string Texto, DateTime Fecha);
+public record ComentarioDto(PersonaDto Autor, string Via, string Texto, DateTime Fecha);
 
-public record CambioDto(PersonaDto Autor, DateTime Fecha, string Campo, string ValorAnterior, string ValorNuevo);
+public record CambioDto(
+    PersonaDto Autor, string Via, DateTime Fecha, string Campo, string ValorAnterior, string ValorNuevo);
 
 public record TransicionDisponible(
     string Nombre,

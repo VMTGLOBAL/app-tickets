@@ -1,61 +1,113 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Viamatica.Tickets.Dominio.Entidades;
 using Viamatica.Tickets.Dominio.Errores;
+using Viamatica.Tickets.Dominio.Puertos;
 
 namespace Viamatica.Tickets.Api.Datos;
 
-/// <summary>Carga data/ en el primer arranque, solo si no hay proyectos.</summary>
+/// <summary>
+/// Carga data/ cuando no hay proyectos y, en cada arranque, lo nuevo de data/privado/.
+/// Las claves iniciales nunca se guardan en claro ni se escriben en un log.
+/// </summary>
 public class Sembrador(
-    TicketsDbContext db, IConfiguration configuracion, IHostEnvironment entorno, ILogger<Sembrador> log)
+    TicketsDbContext db,
+    SembradorTickets tickets,
+    IProtectorClaves protector,
+    IConfiguration configuracion,
+    IHostEnvironment entorno,
+    ILogger<Sembrador> log)
 {
-    private static readonly JsonSerializerOptions Opciones = new(JsonSerializerDefaults.Web)
-    {
-        Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
-    };
-
     public async Task SembrarAsync()
     {
-        var ruta = configuracion["Semilla:Ruta"];
-        if (string.IsNullOrWhiteSpace(ruta) || await db.Proyectos.AnyAsync()) return;
-
-        var carpeta = Path.GetFullPath(ruta, entorno.ContentRootPath);
-        await using var transaccion = await db.Database.BeginTransactionAsync();
-        var usuarios = await SembrarUsuariosAsync(carpeta);
-        var proyectos = await SembrarProyectosAsync(carpeta, usuarios);
-        var tickets = await SembrarTicketsAsync(carpeta, usuarios, proyectos);
-        await transaccion.CommitAsync();
-
-        log.LogInformation(
-            "Semillas cargadas: {Usuarios} usuarios, {Proyectos} proyectos y {Tickets} tickets.",
-            usuarios.Count, proyectos.Count, tickets);
-    }
-
-    private async Task<Dictionary<string, Usuario>> SembrarUsuariosAsync(string carpeta)
-    {
-        var usuarios = new Dictionary<string, Usuario>();
-        foreach (var s in Leer<UsuarioSemilla>(carpeta, "usuarios.json"))
+        if (configuracion["Semilla:Ruta"] is { Length: > 0 } ruta)
         {
-            Intentar($"usuarios.json, usuario «{s.Alias}»", () =>
-            {
-                if (usuarios.ContainsKey(s.Alias)) throw new ErrorDominio("El alias está repetido.");
-                usuarios[s.Alias] = Usuario.Crear(s.Alias, s.Nombre, s.Correo, s.Tipo, s.Activo);
-            });
+            var publica = Path.GetFullPath(ruta, entorno.ContentRootPath);
+            // Todo o nada: si algo de las semillas no sirve, no queda nada a medias.
+            await using var transaccion = await db.Database.BeginTransactionAsync();
+            var nuevos = await db.Proyectos.AnyAsync() ? [] : await SembrarPublicoAsync(publica);
+            await SembrarPrivadoAsync(CarpetaPrivada(publica), nuevos);
+            await transaccion.CommitAsync();
         }
 
-        db.Usuarios.AddRange(usuarios.Values);
-        await db.SaveChangesAsync();
+        await AvisarSiNadiePuedeIngresarAsync();
+    }
+
+    private string CarpetaPrivada(string publica) =>
+        configuracion["Semilla:RutaPrivada"] is { Length: > 0 } ruta
+            ? Path.GetFullPath(ruta, entorno.ContentRootPath)
+            : Path.Combine(publica, "privado");
+
+    /// <summary>Devuelve los alias creados.</summary>
+    private async Task<HashSet<string>> SembrarPublicoAsync(string carpeta)
+    {
+        var usuarios = await SembrarUsuariosAsync(
+            LectorSemillas.Leer<UsuarioSemilla>(carpeta, "usuarios.json"), "usuarios.json");
+        await SembrarProyectosAsync(carpeta);
+        var cargados = await tickets.SembrarAsync(
+            LectorSemillas.Leer<TicketSemilla>(carpeta, "tickets.json"), "tickets.json");
+
+        log.LogInformation("Semillas cargadas: {Usuarios} usuarios y {Tickets} tickets.", usuarios.Count, cargados);
         return usuarios;
     }
 
-    private async Task<Dictionary<string, Proyecto>> SembrarProyectosAsync(
-        string carpeta, Dictionary<string, Usuario> usuarios)
+    /// <summary>Los tickets solo se crean para quien se creó en este arranque: así no se repiten.</summary>
+    private async Task SembrarPrivadoAsync(string carpeta, HashSet<string> nuevos)
     {
-        var proyectos = new Dictionary<string, Proyecto>();
-        foreach (var s in Leer<ProyectoSemilla>(carpeta, "proyectos.json"))
+        if (!Directory.Exists(carpeta)) return;
+
+        var creados = await SembrarUsuariosAsync(
+            LectorSemillas.LeerSiExiste<UsuarioSemilla>(carpeta, "usuarios.json"), "privado/usuarios.json");
+        nuevos.UnionWith(creados);
+        var suyos = LectorSemillas.LeerSiExiste<TicketSemilla>(carpeta, "tickets.json")
+            .Where(t => t.Responsable is not null && nuevos.Contains(t.Responsable))
+            .ToList();
+        var cargados = await tickets.SembrarAsync(suyos, "privado/tickets.json");
+
+        if (creados.Count > 0 || cargados > 0)
         {
-            Intentar($"proyectos.json, proyecto «{s.Clave}»", () =>
+            log.LogInformation("Datos privados: {Usuarios} usuarios y {Tickets} tickets nuevos.", creados.Count, cargados);
+        }
+    }
+
+    /// <summary>Crea solo los alias que no existen: a uno existente no se le toca ni la clave.</summary>
+    private async Task<HashSet<string>> SembrarUsuariosAsync(List<UsuarioSemilla> semillas, string archivo)
+    {
+        var existentes = (await db.Usuarios.Select(u => u.Alias).ToListAsync()).ToHashSet();
+        var vistos = new HashSet<string>();
+        var creados = new HashSet<string>();
+        foreach (var s in semillas)
+        {
+            LectorSemillas.Intentar($"{archivo}, usuario «{s.Alias}»", () =>
+            {
+                if (!vistos.Add(s.Alias)) throw new ErrorDominio("El alias está repetido.");
+                if (existentes.Contains(s.Alias)) return;
+                db.Usuarios.Add(ArmarUsuario(s));
+                creados.Add(s.Alias);
+            });
+        }
+
+        await db.SaveChangesAsync();
+        return creados;
+    }
+
+    private Usuario ArmarUsuario(UsuarioSemilla s)
+    {
+        var usuario = Usuario.Crear(s.Alias, s.Nombre, s.Correo, s.EsAdministrador, s.Activo);
+        if (s.ClaveInicial is not null)
+        {
+            usuario.AsignarClave(protector.Proteger(Usuario.ValidarClave(s.ClaveInicial)));
+        }
+
+        return usuario;
+    }
+
+    private async Task SembrarProyectosAsync(string carpeta)
+    {
+        var usuarios = await db.Usuarios.ToDictionaryAsync(u => u.Alias);
+        var proyectos = new Dictionary<string, Proyecto>();
+        foreach (var s in LectorSemillas.Leer<ProyectoSemilla>(carpeta, "proyectos.json"))
+        {
+            LectorSemillas.Intentar($"proyectos.json, proyecto «{s.Clave}»", () =>
             {
                 if (proyectos.ContainsKey(s.Clave)) throw new ErrorDominio("La clave está repetida.");
                 proyectos[s.Clave] = ArmarProyecto(s, usuarios);
@@ -64,12 +116,12 @@ public class Sembrador(
 
         db.Proyectos.AddRange(proyectos.Values);
         await db.SaveChangesAsync();
-        return proyectos;
     }
 
     private static Proyecto ArmarProyecto(ProyectoSemilla s, Dictionary<string, Usuario> usuarios)
     {
-        var proyecto = Proyecto.SinFlujo(s.Clave, s.Nombre, s.Descripcion, Buscar(usuarios, s.Lider));
+        var lider = LectorSemillas.Buscar(usuarios, s.Lider);
+        var proyecto = Proyecto.SinFlujo(s.Clave, s.Nombre, s.Descripcion, lider);
         foreach (var e in s.Estados)
         {
             var estado = proyecto.AgregarEstado(e.Nombre, e.Categoria);
@@ -82,85 +134,12 @@ public class Sembrador(
         return proyecto;
     }
 
-    private async Task<int> SembrarTicketsAsync(
-        string carpeta, Dictionary<string, Usuario> usuarios, Dictionary<string, Proyecto> proyectos)
+    private async Task AvisarSiNadiePuedeIngresarAsync()
     {
-        var claves = new HashSet<string>();
-        var ordenes = new Dictionary<int, int>();
-        // Por número, para que la posición en cada columna siga ese orden.
-        foreach (var s in Leer<TicketSemilla>(carpeta, "tickets.json").OrderBy(t => t.Proyecto).ThenBy(t => t.Numero))
-        {
-            Intentar($"tickets.json, ticket {s.Proyecto}-{s.Numero}", () =>
-            {
-                if (!claves.Add($"{s.Proyecto}-{s.Numero}")) throw new ErrorDominio("El número está repetido.");
-                db.Tickets.Add(ArmarTicket(s, usuarios, proyectos, ordenes));
-            });
-        }
+        if (await db.Usuarios.AnyAsync(u => u.Activo && u.HashClave != "")) return;
 
-        await db.SaveChangesAsync();
-        return claves.Count;
-    }
-
-    private static Ticket ArmarTicket(
-        TicketSemilla s,
-        Dictionary<string, Usuario> usuarios,
-        Dictionary<string, Proyecto> proyectos,
-        Dictionary<int, int> ordenes)
-    {
-        var proyecto = proyectos.GetValueOrDefault(s.Proyecto)
-            ?? throw new NoEncontrado($"No existe el proyecto {s.Proyecto}.");
-        var estadoId = proyecto.EstadoPorNombre(s.Estado).Id;
-        ordenes[estadoId] = ordenes.GetValueOrDefault(estadoId) + 1;
-
-        var ticket = Ticket.Importar(proyecto, new TicketImportado(
-            s.Numero, s.Tipo, s.Titulo, s.Descripcion, s.Prioridad, s.Estado,
-            Buscar(usuarios, s.Informante),
-            s.Responsable is null ? null : Buscar(usuarios, s.Responsable),
-            s.Etiquetas, ordenes[estadoId], Utc(s.CreadoEl),
-            s.ResueltoEl is { } resuelto ? Utc(resuelto) : null,
-            s.Resolucion, s.Commit));
-
-        foreach (var c in (s.Comentarios ?? []).OrderBy(c => c.Fecha))
-        {
-            var actualizado = ticket.ActualizadoEl;
-            ticket.Comentar(proyecto, c.Texto, Buscar(usuarios, c.Autor), Utc(c.Fecha));
-            if (actualizado > ticket.ActualizadoEl) ticket.ActualizadoEl = actualizado;
-        }
-
-        return ticket;
-    }
-
-    private static List<T> Leer<T>(string carpeta, string archivo)
-    {
-        var ruta = Path.Combine(carpeta, archivo);
-        if (!File.Exists(ruta)) throw new InvalidOperationException($"No se encontró la semilla {ruta}.");
-
-        try
-        {
-            return JsonSerializer.Deserialize<List<T>>(File.ReadAllText(ruta), Opciones) ?? [];
-        }
-        catch (JsonException error)
-        {
-            throw new InvalidOperationException($"Semilla no válida en {archivo}: {error.Message}", error);
-        }
-    }
-
-    private static Usuario Buscar(Dictionary<string, Usuario> usuarios, string alias) =>
-        usuarios.GetValueOrDefault(alias) ?? throw new NoEncontrado($"No existe el usuario «{alias}».");
-
-    private static DateTime Utc(DateTime fecha) => fecha.Kind == DateTimeKind.Unspecified
-        ? DateTime.SpecifyKind(fecha, DateTimeKind.Utc)
-        : fecha.ToUniversalTime();
-
-    private static void Intentar(string donde, Action accion)
-    {
-        try
-        {
-            accion();
-        }
-        catch (Exception error) when (error is ErrorDominio or NoEncontrado)
-        {
-            throw new InvalidOperationException($"Semilla no válida en {donde}: {error.Message}", error);
-        }
+        log.LogWarning(
+            "Nadie puede ingresar todavía: copia data/privado.ejemplo/ como data/privado/, "
+            + "cambia la clave inicial en usuarios.json y vuelve a arrancar la API.");
     }
 }

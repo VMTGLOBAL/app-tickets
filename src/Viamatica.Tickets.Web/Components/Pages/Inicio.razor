@@ -36,9 +36,9 @@
     <details class="bloque">
         <summary>Crear proyecto</summary>
         <form class="formulario" @onsubmit="CrearAsync">
-            <label>Clave (de 2 a 10 letras o números) <input @bind="clave" maxlength="10" /></label>
+            <label>Clave (de 2 a 10 letras mayúsculas) <input @bind="clave" maxlength="10" /></label>
             <label>Nombre <input @bind="nombre" /></label>
-            <label>Descripción <textarea rows="3" @bind="descripcion"></textarea></label>
+            <label>Descripción <textarea maxlength="@Formato.MaximoCampo" rows="3" @bind="descripcion"></textarea></label>
             <label>
                 Líder
                 <select @bind="lider">

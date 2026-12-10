@@ -4,7 +4,7 @@ public class ServicioTicketsPruebas
 {
     private readonly Escenario _escenario = new();
     private ServicioTickets Servicio => _escenario.ServicioTickets;
-    private int Actor => _escenario.Persona.Id;
+    private Actor Actor => _escenario.ActorPersona;
 
     [Fact]
     public async Task Crear_devuelve_el_detalle_y_guarda_una_sola_vez()
@@ -63,13 +63,13 @@ public class ServicioTicketsPruebas
     {
         var clave = _escenario.NuevoTicket().Clave;
 
-        await Servicio.AsignarAsync(clave, new AsignarSolicitud("claude"), Actor, Escenario.Fecha);
+        await Servicio.AsignarAsync(clave, new AsignarSolicitud("admin"), Actor, Escenario.Fecha);
         var detalle = await Servicio.AsignarAsync(
             clave, new AsignarSolicitud(null), Actor, Escenario.Fecha.AddMinutes(1));
 
         Assert.Null(detalle.Responsable);
         Assert.Equal(
-            ("Claude (integración)", "Sin responsable"),
+            ("Administración", "Sin responsable"),
             (detalle.Historial[0].ValorAnterior, detalle.Historial[0].ValorNuevo));
     }
 
@@ -95,11 +95,11 @@ public class ServicioTicketsPruebas
         string? estado, CategoriaEstado? categoria, string? responsable, string? texto, string esperada)
     {
         _escenario.NuevoTicket("Falla el carrito");
-        _escenario.TicketEn("En curso").ResponsableId = Actor;
+        _escenario.TicketEn("En curso").ResponsableId = _escenario.Persona.Id;
         _escenario.TicketEn("Hecho");
 
         var pagina = await Servicio.ConsultarAsync(new FiltroTickets(
-            Proyecto: "ABC", Estado: estado, Categoria: categoria, Responsable: responsable, Texto: texto));
+            Proyecto: "ABC", Estado: estado, Categoria: categoria, Responsable: responsable, Texto: texto), Actor);
 
         Assert.Equal(esperada, Assert.Single(pagina.Elementos).Clave);
     }
@@ -107,12 +107,12 @@ public class ServicioTicketsPruebas
     [Fact]
     public async Task Consultar_ninguno_trae_los_tickets_sin_responsable_y_por_etiqueta()
     {
-        _escenario.NuevoTicket().ResponsableId = Actor;
+        _escenario.NuevoTicket().ResponsableId = _escenario.Persona.Id;
         var libre = _escenario.NuevoTicket();
         libre.CambiarEtiquetas(_escenario.Proyecto, ["base de datos"], Actor, Escenario.Fecha);
 
         var pagina = await Servicio.ConsultarAsync(
-            new FiltroTickets(Responsable: "ninguno", Etiqueta: "Base de Datos"));
+            new FiltroTickets(Responsable: "ninguno", Etiqueta: "Base de Datos"), Actor);
 
         Assert.Equal(libre.Clave, Assert.Single(pagina.Elementos).Clave);
     }
@@ -126,7 +126,7 @@ public class ServicioTicketsPruebas
     {
         for (var i = 0; i < 25; i++) _escenario.NuevoTicket();
 
-        var resultado = await Servicio.ConsultarAsync(new FiltroTickets(Pagina: pagina, Tamano: tamano));
+        var resultado = await Servicio.ConsultarAsync(new FiltroTickets(Pagina: pagina, Tamano: tamano), Actor);
 
         Assert.Equal(
             (paginaEsperada, tamanoEsperado, 25),
@@ -137,7 +137,7 @@ public class ServicioTicketsPruebas
     public async Task Filtrar_por_un_estado_que_no_existe_no_se_encuentra()
     {
         var error = await Assert.ThrowsAsync<NoEncontrado>(
-            () => Servicio.ConsultarAsync(new FiltroTickets(Estado: "Perdido")));
+            () => Servicio.ConsultarAsync(new FiltroTickets(Estado: "Perdido"), Actor));
 
         Assert.Equal("No existe el estado «Perdido».", error.Message);
     }
@@ -148,5 +148,79 @@ public class ServicioTicketsPruebas
         var error = await Assert.ThrowsAsync<NoEncontrado>(() => Servicio.ObtenerAsync("ABC-99"));
 
         Assert.Equal("No existe el ticket ABC-99.", error.Message);
+    }
+
+    // R27
+
+    [Fact]
+    public async Task R27_mis_tickets_trae_los_mios_sin_resolver_por_prioridad_y_antiguedad()
+    {
+        Ticket Mio(Prioridad prioridad, int minutos, string estado = "Por hacer")
+        {
+            var ticket = _escenario.TicketEn(estado);
+            (ticket.ResponsableId, ticket.Prioridad) = (Actor.UsuarioId, prioridad);
+            ticket.CreadoEl = Escenario.Fecha.AddMinutes(minutos);
+            return ticket;
+        }
+
+        var media = Mio(Prioridad.Media, 1);
+        var altaNueva = Mio(Prioridad.Alta, 3);
+        var altaAntigua = Mio(Prioridad.Alta, 2, "En curso");
+        var critica = Mio(Prioridad.Critica, 4);
+        var baja = Mio(Prioridad.Baja, 0, "En revisión");
+
+        var mios = await Servicio.MisTicketsAsync(Actor);
+
+        Assert.Equal(
+            [critica.Clave, altaAntigua.Clave, altaNueva.Clave, media.Clave, baja.Clave],
+            mios.Select(t => t.Clave));
+    }
+
+    [Fact]
+    public async Task R27_mis_tickets_no_trae_los_resueltos_ni_los_de_otros()
+    {
+        _escenario.TicketEn("Hecho").ResponsableId = Actor.UsuarioId;
+        _escenario.NuevoTicket().ResponsableId = _escenario.Lider.Id;
+        _escenario.NuevoTicket();
+
+        Assert.Empty(await Servicio.MisTicketsAsync(Actor));
+    }
+
+    // «yo»
+
+    [Fact]
+    public async Task Crear_con_yo_asigna_el_ticket_a_quien_lo_crea_sin_historial()
+    {
+        var detalle = await Servicio.CrearAsync(
+            new CrearTicketSolicitud("ABC", TipoTicket.Error, "El total sale mal", Responsable: "yo"),
+            Actor,
+            Escenario.Fecha);
+
+        Assert.Equal("mcedeno", detalle.Responsable?.Alias);
+        Assert.Empty(detalle.Historial);
+    }
+
+    [Fact]
+    public async Task Crear_con_un_responsable_inactivo_no_consume_numero()
+    {
+        var error = await Assert.ThrowsAsync<ErrorDominio>(() => Servicio.CrearAsync(
+            new CrearTicketSolicitud("ABC", TipoTicket.Error, "El total sale mal", Responsable: "exsocio"),
+            Actor,
+            Escenario.Fecha));
+
+        Assert.Equal("El responsable debe ser un usuario activo: «exsocio» está inactivo.", error.Message);
+        Assert.Equal(1, _escenario.Proyecto.SiguienteNumero);
+    }
+
+    [Fact]
+    public async Task Asignar_y_filtrar_con_yo_usan_el_alias_de_quien_actua()
+    {
+        var clave = _escenario.NuevoTicket().Clave;
+
+        var detalle = await Servicio.AsignarAsync(clave, new AsignarSolicitud("YO"), Actor, Escenario.Fecha);
+        var pagina = await Servicio.ConsultarAsync(new FiltroTickets(Responsable: "yo"), Actor);
+
+        Assert.Equal("mcedeno", detalle.Responsable?.Alias);
+        Assert.Equal(clave, Assert.Single(pagina.Elementos).Clave);
     }
 }

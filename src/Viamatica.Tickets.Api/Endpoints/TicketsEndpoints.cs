@@ -17,8 +17,8 @@ public static class TicketsEndpoints
 
     private static void MapLecturas(RouteGroupBuilder tickets)
     {
-        tickets.MapGet("/", ([AsParameters] FiltroTickets filtro, ServicioTickets servicio) =>
-                servicio.ConsultarAsync(filtro))
+        tickets.MapGet("/", ([AsParameters] FiltroTickets filtro, HttpContext http, ServicioTickets servicio) =>
+                servicio.ConsultarAsync(filtro, http.Actor()))
             .WithName("ListarTickets")
             .WithSummary("Consulta paginada de tickets, los actualizados más recientes primero.");
 
@@ -38,56 +38,38 @@ public static class TicketsEndpoints
 
     private static void MapEdicion(RouteGroupBuilder tickets)
     {
-        tickets.MapPost("/", async (
-                CrearTicketSolicitud datos, HttpRequest http, ResolvedorActor actor, ServicioTickets servicio) =>
+        tickets.MapPost("/", async (CrearTicketSolicitud datos, HttpContext http, ServicioTickets servicio) =>
             {
-                var actorId = await actor.ResolverAsync(http);
-                var creado = await servicio.CrearAsync(datos, actorId, DateTime.UtcNow);
+                var creado = await servicio.CrearAsync(datos, http.Actor(), DateTime.UtcNow);
                 return TypedResults.Created($"/api/tickets/{creado.Clave}", creado);
             })
             .WithName("CrearTicket")
             .WithSummary("Crea un ticket en el estado inicial del proyecto.");
 
-        tickets.MapPatch("/{clave}", async (
-                string clave, EditarTicketSolicitud datos, HttpRequest http,
-                ResolvedorActor actor, ServicioTickets servicio) =>
-            {
-                var actorId = await actor.ResolverAsync(http);
-                return await servicio.EditarAsync(clave, datos, actorId, DateTime.UtcNow);
-            })
+        tickets.MapPatch("/{clave}", (
+                string clave, EditarTicketSolicitud datos, HttpContext http, ServicioTickets servicio) =>
+                servicio.EditarAsync(clave, datos, http.Actor(), DateTime.UtcNow))
             .WithName("EditarTicket")
             .WithSummary("Edita título, descripción, tipo, prioridad o etiquetas. Solo cambia lo que llega.");
 
-        tickets.MapPut("/{clave}/responsable", async (
-                string clave, AsignarSolicitud datos, HttpRequest http,
-                ResolvedorActor actor, ServicioTickets servicio) =>
-            {
-                var actorId = await actor.ResolverAsync(http);
-                return await servicio.AsignarAsync(clave, datos, actorId, DateTime.UtcNow);
-            })
+        tickets.MapPut("/{clave}/responsable", (
+                string clave, AsignarSolicitud datos, HttpContext http, ServicioTickets servicio) =>
+                servicio.AsignarAsync(clave, datos, http.Actor(), DateTime.UtcNow))
             .WithName("AsignarTicket")
             .WithSummary("Asigna o quita al responsable.");
     }
 
     private static void MapFlujoDelTicket(RouteGroupBuilder tickets)
     {
-        tickets.MapPost("/{clave}/transiciones", async (
-                string clave, TransicionSolicitud datos, HttpRequest http,
-                ResolvedorActor actor, ServicioTransiciones servicio) =>
-            {
-                var actorId = await actor.ResolverAsync(http);
-                return await servicio.EjecutarAsync(clave, datos, actorId, DateTime.UtcNow);
-            })
+        tickets.MapPost("/{clave}/transiciones", (
+                string clave, TransicionSolicitud datos, HttpContext http, ServicioTransiciones servicio) =>
+                servicio.EjecutarAsync(clave, datos, http.Actor(), DateTime.UtcNow))
             .WithName("EjecutarTransicion")
             .WithSummary("Cambia el estado. Pasar a Hecho pide resolución; reabrir pide motivo.");
 
-        tickets.MapPost("/{clave}/comentarios", async (
-                string clave, ComentarioSolicitud datos, HttpRequest http,
-                ResolvedorActor actor, ServicioComentarios servicio) =>
-            {
-                var actorId = await actor.ResolverAsync(http);
-                return await servicio.ComentarAsync(clave, datos, actorId, DateTime.UtcNow);
-            })
+        tickets.MapPost("/{clave}/comentarios", (
+                string clave, ComentarioSolicitud datos, HttpContext http, ServicioComentarios servicio) =>
+                servicio.ComentarAsync(clave, datos, http.Actor(), DateTime.UtcNow))
             .WithName("ComentarTicket")
             .WithSummary("Agrega un comentario.");
     }

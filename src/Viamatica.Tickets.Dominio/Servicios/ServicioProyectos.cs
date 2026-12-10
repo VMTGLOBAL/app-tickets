@@ -5,8 +5,9 @@ public class ServicioProyectos(
     IRepositorioProyectos repositorio,
     IRepositorioUsuarios usuarios)
 {
-    public async Task<ProyectoDto> CrearAsync(CrearProyectoSolicitud solicitud)
+    public async Task<ProyectoDto> CrearAsync(CrearProyectoSolicitud solicitud, Actor actor)
     {
+        actor.ExigirAdministrador();
         var lider = await usuarios.UsuarioAsync(solicitud.Lider ?? "");
         var proyecto = Proyecto.Crear(solicitud.Clave, solicitud.Nombre, solicitud.Descripcion, lider);
         if (await consulta.LeerPorClaveAsync(proyecto.Clave) is not null)
@@ -36,8 +37,9 @@ public class ServicioProyectos(
     public async Task<ProyectoDto> ObtenerAsync(string clave) =>
         await ADtoAsync(await consulta.ProyectoAsync(clave));
 
-    public async Task<ProyectoDto> ArchivarAsync(string clave)
+    public async Task<ProyectoDto> ArchivarAsync(string clave, Actor actor)
     {
+        actor.ExigirAdministrador();
         var proyecto = await repositorio.ProyectoParaEditarAsync(clave);
         proyecto.Archivar();
         await repositorio.GuardarAsync(proyecto);

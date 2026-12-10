@@ -13,14 +13,14 @@ public class ServicioTransiciones(
     }
 
     public async Task<TicketDetalle> EjecutarAsync(
-        string clave, TransicionSolicitud solicitud, int actorId, DateTime fecha)
+        string clave, TransicionSolicitud solicitud, Actor actor, DateTime fecha)
     {
         var ticket = await repositorio.TicketParaEditarAsync(clave);
         var proyecto = await proyectos.ProyectoDeAsync(ticket);
         var destino = proyecto.EstadoPorNombre(solicitud.EstadoDestino);
         var orden = await repositorio.SiguienteOrdenAsync(destino.Id);
 
-        ticket.CambiarEstado(proyecto, solicitud, orden, actorId, fecha);
+        ticket.CambiarEstado(proyecto, solicitud, orden, actor, fecha);
         await repositorio.GuardarAsync(ticket);
         return Proyecciones.Detalle(ticket, proyecto, await usuarios.PorIdAsync());
     }

@@ -12,7 +12,7 @@ public class ServicioTableroPruebas
         _escenario.NuevoTicket().Orden = 1;
         _escenario.TicketEn("Hecho");
 
-        var tablero = await Servicio.ObtenerAsync("ABC", new FiltroTickets());
+        var tablero = await Servicio.ObtenerAsync("ABC", new FiltroTickets(), _escenario.ActorPersona);
 
         Assert.Equal(["Por hacer", "En curso", "En revisión", "Hecho"], tablero.Columnas.Select(c => c.Estado));
         Assert.Equal(["ABC-2", "ABC-1"], tablero.Columnas[0].Tickets.Select(t => t.Clave));
@@ -29,7 +29,8 @@ public class ServicioTableroPruebas
 
         var tablero = await Servicio.ObtenerAsync(
             "ABC",
-            new FiltroTickets(Responsable: "mcedeno", Tipo: TipoTicket.Tarea, Prioridad: Prioridad.Media));
+            new FiltroTickets(Responsable: "mcedeno", Tipo: TipoTicket.Tarea, Prioridad: Prioridad.Media),
+            _escenario.ActorPersona);
 
         Assert.Equal(asignado.Clave, Assert.Single(tablero.Columnas.SelectMany(c => c.Tickets)).Clave);
     }

@@ -487,5 +487,7 @@ borrar/
 *.db-shm
 *.db-wal
 CLAUDE.local.md
+# Personas reales y claves iniciales: nunca se suben (data/privado.ejemplo/ sí)
+data/privado/
 .claude/worktrees/
 .claude/settings.local.json

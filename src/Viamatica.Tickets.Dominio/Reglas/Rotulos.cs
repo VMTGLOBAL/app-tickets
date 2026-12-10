@@ -8,7 +8,6 @@ public static class Rotulos
         [Prioridad.Critica] = "Crítica",
         [CategoriaEstado.PorHacer] = "Por hacer",
         [CategoriaEstado.EnCurso] = "En curso",
-        [TipoUsuario.Integracion] = "Integración",
     };
 
     public static string De(Enum valor) => Especiales.GetValueOrDefault(valor) ?? valor.ToString();

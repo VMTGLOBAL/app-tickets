@@ -37,9 +37,9 @@
                 }
             </select>
         </label>
-        <label>Título <input @bind="titulo" /></label>
-        <label>Descripción <textarea rows="6" @bind="descripcion"></textarea></label>
-        <label>Etiquetas, separadas por comas <input @bind="etiquetas" /></label>
+        <label>Título <input maxlength="@Formato.MaximoCampo" @bind="titulo" /></label>
+        <label>Descripción <textarea maxlength="@Formato.MaximoCampo" rows="6" @bind="descripcion"></textarea></label>
+        <label>Etiquetas, separadas por comas <input maxlength="@Formato.MaximoCampo" @bind="etiquetas" /></label>
         <button type="submit" class="boton" disabled="@(!PuedeEscribir)">Crear ticket</button>
     </form>
 </EstadoPagina>

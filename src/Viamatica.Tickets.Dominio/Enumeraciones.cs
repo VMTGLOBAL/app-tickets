@@ -1,9 +1,9 @@
 namespace Viamatica.Tickets.Dominio;
 
-public enum TipoUsuario
+public enum TipoToken
 {
-    Persona,
-    Integracion,
+    Sesion,
+    Personal,
 }
 
 public enum TipoTicket

@@ -1,0 +1,10 @@
+[
+  {
+    "alias": "admin",
+    "nombre": "Administración",
+    "correo": "admin@ejemplo.ec",
+    "esAdministrador": true,
+    "activo": true,
+    "claveInicial": "cambia-esta-clave"
+  }
+]

@@ -5,6 +5,12 @@ namespace Viamatica.Tickets.Web.Servicios;
 
 public static class Formato
 {
+    /// <summary>
+    /// Tope de los campos de texto en el navegador. Queda por encima de los límites del Dominio, para que
+    /// sea la API la que diga cuál es el límite, y dentro de lo que admite la conexión con el servidor.
+    /// </summary>
+    public const int MaximoCampo = 20_000;
+
     public static string Fecha(DateTime fecha) =>
         fecha.ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
