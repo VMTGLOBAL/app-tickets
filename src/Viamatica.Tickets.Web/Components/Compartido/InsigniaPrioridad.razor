@@ -1,0 +1,5 @@
+<span class="insignia prioridad-@Prioridad.ToString().ToLowerInvariant()">Prioridad @Formato.Texto(Prioridad)</span>
+
+@code {
+    [Parameter, EditorRequired] public Prioridad Prioridad { get; set; }
+}

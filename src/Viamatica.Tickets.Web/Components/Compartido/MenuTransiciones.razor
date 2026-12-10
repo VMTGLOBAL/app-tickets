@@ -1,0 +1,44 @@
+<div class="menu-transiciones">
+    @if (Desplegable)
+    {
+        <button type="button" class="boton secundario" aria-expanded="@(Abierto ? "true" : "false")"
+                aria-label="Mover @Clave" disabled="@Deshabilitado" @onclick="AlAlternar">
+            Mover
+        </button>
+    }
+    @if (!Desplegable || Abierto)
+    {
+        @if (Transiciones is null)
+        {
+            <p role="status">Cargando…</p>
+        }
+        else if (Transiciones.Count == 0)
+        {
+            <p>No hay transiciones desde este estado.</p>
+        }
+        else
+        {
+            <ul>
+                @foreach (var transicion in Transiciones)
+                {
+                    <li>
+                        <button type="button" class="boton secundario" disabled="@Deshabilitado"
+                                @onclick="() => AlElegir.InvokeAsync(transicion)">
+                            @transicion.Nombre (pasa a @transicion.EstadoDestino)
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Clave { get; set; } = "";
+    [Parameter] public IReadOnlyList<TransicionDisponible>? Transiciones { get; set; }
+    [Parameter] public bool Desplegable { get; set; }
+    [Parameter] public bool Abierto { get; set; }
+    [Parameter] public bool Deshabilitado { get; set; }
+    [Parameter] public EventCallback AlAlternar { get; set; }
+    [Parameter] public EventCallback<TransicionDisponible> AlElegir { get; set; }
+}

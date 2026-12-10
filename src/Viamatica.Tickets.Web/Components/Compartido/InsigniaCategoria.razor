@@ -1,0 +1,6 @@
+<span class="insignia categoria-@Categoria.ToString().ToLowerInvariant()">@(Texto ?? Formato.Texto(Categoria))</span>
+
+@code {
+    [Parameter, EditorRequired] public CategoriaEstado Categoria { get; set; }
+    [Parameter] public string? Texto { get; set; }
+}

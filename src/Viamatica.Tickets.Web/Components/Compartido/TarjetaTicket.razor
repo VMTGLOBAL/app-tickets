@@ -1,0 +1,20 @@
+<article class="tarjeta" draggable="@(Deshabilitado ? "false" : "true")"
+         @ondragstart="() => AlArrastrar.InvokeAsync(Ticket)">
+    <a class="clave" href="@($"/tickets/{Ticket.Clave}")">@Ticket.Clave</a>
+    <p>@Ticket.Titulo</p>
+    <p class="suave">@Formato.Texto(Ticket.Tipo) · @(Ticket.Responsable?.Nombre ?? "Sin responsable")</p>
+    <InsigniaPrioridad Prioridad="Ticket.Prioridad" />
+    <MenuTransiciones Clave="@Ticket.Clave" Desplegable="true" Abierto="MenuAbierto" Transiciones="Transiciones"
+                      Deshabilitado="Deshabilitado" AlAlternar="() => AlAlternarMenu.InvokeAsync(Ticket)"
+                      AlElegir="AlElegir" />
+</article>
+
+@code {
+    [Parameter, EditorRequired] public TicketResumen Ticket { get; set; } = default!;
+    [Parameter] public bool MenuAbierto { get; set; }
+    [Parameter] public IReadOnlyList<TransicionDisponible>? Transiciones { get; set; }
+    [Parameter] public bool Deshabilitado { get; set; }
+    [Parameter] public EventCallback<TicketResumen> AlArrastrar { get; set; }
+    [Parameter] public EventCallback<TicketResumen> AlAlternarMenu { get; set; }
+    [Parameter] public EventCallback<TransicionDisponible> AlElegir { get; set; }
+}

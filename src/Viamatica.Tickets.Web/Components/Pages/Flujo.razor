@@ -1,0 +1,185 @@
+@page "/proyectos/{Clave}/flujo"
+@inherits PaginaBase
+
+<PageTitle>Flujo @Clave</PageTitle>
+
+<h1>Flujo de @Clave</h1>
+<NavegacionProyecto Clave="@Clave" />
+<AvisoSinActor Mostrar="!PuedeEscribir" />
+
+<EstadoPagina Cargando="Cargando" Error="@Error" Vacio="flujo is null">
+    <h2>Estados</h2>
+    <ul class="filas">
+        @foreach (var estado in flujo!.Estados)
+        {
+            <li class="tarjeta" @key="estado.Id">
+                @if (editando == estado.Id)
+                {
+                    <form class="campos" @onsubmit="() => GuardarEstadoAsync(estado.Id)">
+                        <label>Nombre <input @bind="nombreEditado" /></label>
+                        <label>
+                            Categoría
+                            <select @bind="categoriaEditada">
+                                @foreach (var categoria in Enum.GetValues<CategoriaEstado>())
+                                {
+                                    <option value="@categoria">@Formato.Texto(categoria)</option>
+                                }
+                            </select>
+                        </label>
+                        <label>Orden <input type="number" min="1" @bind="ordenEditado" /></label>
+                        <button type="submit" class="boton" disabled="@(!PuedeEscribir)">Guardar</button>
+                        <button type="button" class="boton secundario" @onclick="() => editando = null">Cancelar</button>
+                    </form>
+                }
+                else
+                {
+                    <div class="acciones">
+                        <strong>@estado.Orden. @estado.Nombre</strong>
+                        <InsigniaCategoria Categoria="estado.Categoria" />
+                        @if (estado.EsInicial)
+                        {
+                            <span class="etiqueta">Inicial</span>
+                        }
+                        <button type="button" class="boton secundario" disabled="@(!PuedeEscribir)"
+                                aria-label="Editar el estado @estado.Nombre" @onclick="() => Editar(estado)">Editar</button>
+                        <button type="button" class="boton secundario" disabled="@(!PuedeEscribir)"
+                                aria-label="Eliminar el estado @estado.Nombre"
+                                @onclick="() => EliminarEstadoAsync(estado.Id)">
+                            @(estadoPorEliminar == estado.Id ? "Confirmar eliminación" : "Eliminar")
+                        </button>
+                    </div>
+                }
+            </li>
+        }
+    </ul>
+
+    <form class="campos bloque" @onsubmit="AgregarEstadoAsync">
+        <label>Estado nuevo <input @bind="nombreNuevo" /></label>
+        <label>
+            Categoría
+            <select @bind="categoriaNueva">
+                @foreach (var categoria in Enum.GetValues<CategoriaEstado>())
+                {
+                    <option value="@categoria">@Formato.Texto(categoria)</option>
+                }
+            </select>
+        </label>
+        <button type="submit" class="boton" disabled="@(!PuedeEscribir)">Agregar estado</button>
+    </form>
+
+    <h2>Transiciones</h2>
+    @if (flujo.Transiciones.Count == 0)
+    {
+        <p class="mensaje">No hay transiciones: los tickets no pueden cambiar de estado.</p>
+    }
+    <ul class="filas">
+        @foreach (var transicion in flujo.Transiciones)
+        {
+            <li class="tarjeta acciones" @key="transicion.Id">
+                <span><strong>@transicion.Nombre</strong>: de @transicion.Origen a @transicion.Destino</span>
+                <button type="button" class="boton secundario" disabled="@(!PuedeEscribir)"
+                        aria-label="Eliminar la transición @transicion.Nombre desde @transicion.Origen"
+                        @onclick="() => EliminarTransicionAsync(transicion.Id)">
+                    @(transicionPorEliminar == transicion.Id ? "Confirmar eliminación" : "Eliminar")
+                </button>
+            </li>
+        }
+    </ul>
+
+    <form class="campos bloque" @onsubmit="AgregarTransicionAsync">
+        <label>Nombre de la transición <input @bind="nombreTransicion" /></label>
+        <label>
+            Desde
+            <select @bind="origen">
+                <option value="">Elige un estado</option>
+                @foreach (var estado in flujo.Estados)
+                {
+                    <option value="@estado.Nombre">@estado.Nombre</option>
+                }
+            </select>
+        </label>
+        <label>
+            Hacia
+            <select @bind="destino">
+                <option value="">Elige un estado</option>
+                @foreach (var estado in flujo.Estados)
+                {
+                    <option value="@estado.Nombre">@estado.Nombre</option>
+                }
+            </select>
+        </label>
+        <button type="submit" class="boton" disabled="@(!PuedeEscribir)">Agregar transición</button>
+    </form>
+</EstadoPagina>
+
+@code {
+    private FlujoDto? flujo;
+    private int? editando;
+    private int? estadoPorEliminar;
+    private int? transicionPorEliminar;
+    private string nombreEditado = "";
+    private CategoriaEstado categoriaEditada;
+    private int ordenEditado;
+    private string nombreNuevo = "";
+    private CategoriaEstado categoriaNueva;
+    private string nombreTransicion = "";
+    private string origen = "";
+    private string destino = "";
+
+    [Parameter] public string Clave { get; set; } = "";
+
+    protected override async Task CargarAsync()
+    {
+        (flujo, editando, estadoPorEliminar, transicionPorEliminar) = (null, null, null, null);
+        flujo = await Api.VerFlujoAsync(Clave);
+    }
+
+    private void Editar(EstadoDto estado) =>
+        (editando, nombreEditado, categoriaEditada, ordenEditado) =
+            (estado.Id, estado.Nombre, estado.Categoria, estado.Orden);
+
+    private Task GuardarEstadoAsync(int id) => Ejecutar(async () =>
+    {
+        var datos = new ActualizarEstadoSolicitud(nombreEditado, categoriaEditada, ordenEditado);
+        flujo = await Api.ActualizarEstadoAsync(Clave, id, datos);
+        editando = null;
+    });
+
+    private Task AgregarEstadoAsync() => Ejecutar(async () =>
+    {
+        flujo = await Api.AgregarEstadoAsync(Clave, new AgregarEstadoSolicitud(nombreNuevo, categoriaNueva));
+        nombreNuevo = "";
+    });
+
+    // Eliminar pide un segundo clic en el mismo botón.
+    private async Task EliminarEstadoAsync(int id)
+    {
+        if (estadoPorEliminar != id)
+        {
+            estadoPorEliminar = id;
+            return;
+        }
+
+        estadoPorEliminar = null;
+        await Ejecutar(async () => flujo = await Api.EliminarEstadoAsync(Clave, id));
+    }
+
+    private async Task EliminarTransicionAsync(int id)
+    {
+        if (transicionPorEliminar != id)
+        {
+            transicionPorEliminar = id;
+            return;
+        }
+
+        transicionPorEliminar = null;
+        await Ejecutar(async () => flujo = await Api.EliminarTransicionAsync(Clave, id));
+    }
+
+    private Task AgregarTransicionAsync() => Ejecutar(async () =>
+    {
+        var datos = new AgregarTransicionSolicitud(nombreTransicion, origen, destino);
+        flujo = await Api.AgregarTransicionAsync(Clave, datos);
+        nombreTransicion = "";
+    });
+}

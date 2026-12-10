@@ -1,0 +1,22 @@
+@inherits PaginaBase
+
+<div class="selector-actor">
+    <label for="actor">Actuar como</label>
+    <select id="actor" value="@(Sesion.Alias ?? "")" @onchange="e => Sesion.Elegir(e.Value?.ToString())">
+        <option value="">Nadie (solo lectura)</option>
+        @foreach (var usuario in usuarios)
+        {
+            <option value="@usuario.Alias">@usuario.Nombre</option>
+        }
+    </select>
+    @if (Error is not null)
+    {
+        <span role="alert">@Error</span>
+    }
+</div>
+
+@code {
+    private List<UsuarioDto> usuarios = [];
+
+    protected override async Task CargarAsync() => usuarios = await Api.ListarUsuariosAsync();
+}

@@ -1,0 +1,205 @@
+@page "/tickets/{Clave}"
+@inherits PaginaBase
+
+<PageTitle>@Clave</PageTitle>
+
+<AvisoSinActor Mostrar="!PuedeEscribir" />
+
+<EstadoPagina Cargando="Cargando" Error="@Error" Vacio="ticket is null">
+    <p><a href="@($"/proyectos/{ticket!.Proyecto}")">Tablero de @ticket.Proyecto</a></p>
+    <h1>@ticket.Clave · @ticket.Titulo</h1>
+    <p class="acciones">
+        <InsigniaCategoria Categoria="ticket.Categoria" Texto="@ticket.Estado" />
+        <InsigniaPrioridad Prioridad="ticket.Prioridad" />
+        <span class="etiqueta">@Formato.Texto(ticket.Tipo)</span>
+        @foreach (var nombre in ticket.Etiquetas)
+        {
+            <span class="etiqueta">@nombre</span>
+        }
+    </p>
+
+    <MenuTransiciones Clave="@ticket.Clave" Transiciones="ticket.TransicionesDisponibles"
+                      Deshabilitado="!PuedeEscribir" AlElegir="ElegirAsync" />
+
+    <section class="bloque">
+        <h2>Descripción</h2>
+        <p class="texto-libre">@(ticket.Descripcion.Length == 0 ? "Sin descripción." : ticket.Descripcion)</p>
+        <details>
+            <summary>Editar el ticket</summary>
+            <form class="formulario" @onsubmit="GuardarAsync">
+                <label>Título <input @bind="titulo" /></label>
+                <label>Descripción <textarea rows="6" @bind="descripcion"></textarea></label>
+                <label>
+                    Tipo
+                    <select @bind="tipo">
+                        @foreach (var valor in Enum.GetValues<TipoTicket>())
+                        {
+                            <option value="@valor">@Formato.Texto(valor)</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    Prioridad
+                    <select @bind="prioridad">
+                        @foreach (var valor in Enum.GetValues<Prioridad>())
+                        {
+                            <option value="@valor">@Formato.Texto(valor)</option>
+                        }
+                    </select>
+                </label>
+                <label>Etiquetas, separadas por comas <input @bind="etiquetas" /></label>
+                <button type="submit" class="boton" disabled="@(!PuedeEscribir)">Guardar cambios</button>
+            </form>
+        </details>
+    </section>
+
+    <section class="bloque">
+        <h2>Datos</h2>
+        <label class="campo">
+            Responsable
+            <select disabled="@(!PuedeEscribir)" @bind:get="ticket.Responsable?.Alias ?? string.Empty"
+                    @bind:set="AsignarAsync">
+                <option value="">Sin responsable</option>
+                @foreach (var usuario in usuarios)
+                {
+                    <option value="@usuario.Alias">@usuario.Nombre</option>
+                }
+            </select>
+        </label>
+        <dl>
+            <dt>Informante</dt>
+            <dd>@ticket.Informante.Nombre</dd>
+            <dt>Creado</dt>
+            <dd>@Formato.FechaHora(ticket.CreadoEl)</dd>
+            <dt>Actualizado</dt>
+            <dd>@Formato.FechaHora(ticket.ActualizadoEl)</dd>
+            @if (ticket.ResueltoEl is { } resuelto)
+            {
+                <dt>Resuelto</dt>
+                <dd>@Formato.FechaHora(resuelto)</dd>
+                <dt>Resolución</dt>
+                <dd class="texto-libre">@ticket.Resolucion</dd>
+                @if (ticket.CommitSolucion.Length > 0)
+                {
+                    <dt>Commit</dt>
+                    <dd>@ticket.CommitSolucion</dd>
+                }
+            }
+        </dl>
+    </section>
+
+    <section class="bloque">
+        <h2>Comentarios</h2>
+        @if (ticket.Comentarios.Count == 0)
+        {
+            <p class="suave">Todavía no hay comentarios.</p>
+        }
+        <ul class="filas">
+            @foreach (var nota in ticket.Comentarios)
+            {
+                <li class="tarjeta">
+                    <p class="suave">@nota.Autor.Nombre · @Formato.FechaHora(nota.Fecha)</p>
+                    <p class="texto-libre">@nota.Texto</p>
+                </li>
+            }
+        </ul>
+        <form class="formulario" @onsubmit="ComentarAsync">
+            <label>Comentario <textarea rows="3" @bind="comentario"></textarea></label>
+            <button type="submit" class="boton" disabled="@(!PuedeEscribir)">Comentar</button>
+        </form>
+    </section>
+
+    <section class="bloque">
+        <h2>Historial</h2>
+        @if (ticket.Historial.Count == 0)
+        {
+            <p class="suave">Sin cambios registrados.</p>
+        }
+        <ul>
+            @foreach (var cambio in ticket.Historial)
+            {
+                <li>
+                    @Formato.FechaHora(cambio.Fecha) · @cambio.Autor.Nombre cambió @cambio.Campo:
+                    de «@cambio.ValorAnterior» a «@cambio.ValorNuevo»
+                </li>
+            }
+        </ul>
+    </section>
+</EstadoPagina>
+
+@if (pendiente is not null)
+{
+    <DialogoTransicion Clave="@Clave" Transicion="pendiente" Error="@errorDialogo" Deshabilitado="!PuedeEscribir"
+                       AlConfirmar="ConfirmarAsync" AlCancelar="() => pendiente = null" />
+}
+
+@code {
+    private TicketDetalle? ticket;
+    private List<UsuarioDto> usuarios = [];
+    private TransicionDisponible? pendiente;
+    private string? errorDialogo;
+    private string titulo = "";
+    private string descripcion = "";
+    private string etiquetas = "";
+    private string comentario = "";
+    private TipoTicket tipo;
+    private Prioridad prioridad;
+
+    [Parameter] public string Clave { get; set; } = "";
+
+    protected override async Task CargarAsync()
+    {
+        (ticket, pendiente, comentario) = (null, null, "");
+        usuarios = await Api.ListarUsuariosAsync();
+        MostrarConCampos(await Api.VerTicketAsync(Clave));
+    }
+
+    private void MostrarConCampos(TicketDetalle detalle)
+    {
+        ticket = detalle;
+        (titulo, descripcion, tipo, prioridad) =
+            (detalle.Titulo, detalle.Descripcion, detalle.Tipo, detalle.Prioridad);
+        etiquetas = string.Join(", ", detalle.Etiquetas);
+    }
+
+    private Task GuardarAsync() => Ejecutar(async () =>
+    {
+        var datos = new EditarTicketSolicitud(
+            titulo, descripcion, tipo, prioridad, Formato.Etiquetas(etiquetas));
+        MostrarConCampos(await Api.EditarTicketAsync(Clave, datos));
+    });
+
+    private Task AsignarAsync(string alias) => Ejecutar(async () =>
+        ticket = await Api.AsignarAsync(Clave, new AsignarSolicitud(alias.Length == 0 ? null : alias)));
+
+    private Task ComentarAsync() => Ejecutar(async () =>
+    {
+        ticket = await Api.ComentarAsync(Clave, new ComentarioSolicitud(comentario));
+        comentario = "";
+    });
+
+    private async Task ElegirAsync(TransicionDisponible transicion)
+    {
+        if (transicion.ExigeResolucion || transicion.ExigeMotivo)
+        {
+            (pendiente, errorDialogo) = (transicion, null);
+            return;
+        }
+
+        await MoverAsync(new TransicionSolicitud(transicion.EstadoDestino));
+    }
+
+    private Task<bool> MoverAsync(TransicionSolicitud solicitud) =>
+        Ejecutar(async () => ticket = await Api.EjecutarTransicionAsync(Clave, solicitud));
+
+    private async Task ConfirmarAsync(TransicionSolicitud solicitud)
+    {
+        if (await MoverAsync(solicitud))
+        {
+            pendiente = null;
+            return;
+        }
+
+        (errorDialogo, Error) = (Error, null);
+    }
+}

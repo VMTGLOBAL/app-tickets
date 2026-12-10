@@ -1,0 +1,11 @@
+.menu-transiciones ul {
+    display: grid;
+    gap: 0.4rem;
+    justify-items: start;
+    padding: 0;
+    list-style: none;
+}
+
+.menu-transiciones > .boton {
+    margin-top: 0.4rem;
+}

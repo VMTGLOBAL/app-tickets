@@ -1,0 +1,10 @@
+<nav class="navegacion-proyecto" aria-label="Secciones del proyecto @Clave">
+    <NavLink href="@($"/proyectos/{Clave}")" Match="NavLinkMatch.All">Tablero</NavLink>
+    <NavLink href="@($"/proyectos/{Clave}/tickets")">Lista</NavLink>
+    <NavLink href="@($"/proyectos/{Clave}/flujo")">Flujo</NavLink>
+    <NavLink href="@($"/tickets/nuevo?proyecto={Clave}")">Ticket nuevo</NavLink>
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public string Clave { get; set; } = "";
+}

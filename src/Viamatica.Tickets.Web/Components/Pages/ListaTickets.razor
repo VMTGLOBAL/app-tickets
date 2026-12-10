@@ -1,0 +1,99 @@
+@page "/proyectos/{Clave}/tickets"
+@inherits PaginaBase
+
+<PageTitle>Tickets @Clave</PageTitle>
+
+<h1>Tickets de @Clave</h1>
+<NavegacionProyecto Clave="@Clave" />
+
+<FiltrosBasicos Filtro="filtro" FiltroChanged="FiltrarAsync" Usuarios="usuarios">
+    <label>
+        Estado
+        <select @bind:get="filtro.Estado ?? string.Empty"
+                @bind:set="v => FiltrarAsync(filtro with { Estado = v })">
+            <option value="">Todos</option>
+            @foreach (var estado in estados)
+            {
+                <option value="@estado.Nombre">@estado.Nombre</option>
+            }
+        </select>
+    </label>
+</FiltrosBasicos>
+
+<form class="campos" role="search" @onsubmit="BuscarAsync">
+    <label>Texto en el título o la descripción <input type="search" @bind="texto" /></label>
+    <label>Etiqueta <input @bind="etiqueta" /></label>
+    <button type="submit" class="boton">Buscar</button>
+</form>
+
+<EstadoPagina Cargando="Cargando" Error="@Error" Vacio="pagina is null">
+    <p class="suave">@pagina!.Total ticket(s). Página @pagina.Pagina de @TotalPaginas.</p>
+    @if (pagina.Elementos.Count == 0)
+    {
+        <p class="mensaje">Ningún ticket coincide con los filtros.</p>
+    }
+    <ul class="filas">
+        @foreach (var ticket in pagina.Elementos)
+        {
+            <li class="tarjeta" @key="ticket.Clave">
+                <a href="@($"/tickets/{ticket.Clave}")">@ticket.Clave · @ticket.Titulo</a>
+                <p class="suave">
+                    @Formato.Texto(ticket.Tipo) · @(ticket.Responsable?.Nombre ?? "Sin responsable") ·
+                    actualizado el @Formato.Fecha(ticket.ActualizadoEl)
+                </p>
+                <p class="acciones">
+                    <InsigniaCategoria Categoria="ticket.Categoria" Texto="@ticket.Estado" />
+                    <InsigniaPrioridad Prioridad="ticket.Prioridad" />
+                    @foreach (var nombre in ticket.Etiquetas)
+                    {
+                        <span class="etiqueta">@nombre</span>
+                    }
+                </p>
+            </li>
+        }
+    </ul>
+    <div class="acciones">
+        <button type="button" class="boton secundario" disabled="@(pagina.Pagina <= 1)"
+                @onclick="() => IrAsync(pagina.Pagina - 1)">Anterior</button>
+        <button type="button" class="boton secundario" disabled="@(pagina.Pagina >= TotalPaginas)"
+                @onclick="() => IrAsync(pagina.Pagina + 1)">Siguiente</button>
+    </div>
+</EstadoPagina>
+
+@code {
+    private PaginaTickets? pagina;
+    private List<UsuarioDto> usuarios = [];
+    private IReadOnlyList<EstadoDto> estados = [];
+    private FiltroTickets filtro = new();
+    private string texto = "";
+    private string etiqueta = "";
+
+    [Parameter] public string Clave { get; set; } = "";
+
+    private int TotalPaginas =>
+        pagina is null ? 1 : Math.Max(1, (int)Math.Ceiling(pagina.Total / (double)pagina.Tamano));
+
+    protected override async Task CargarAsync()
+    {
+        (pagina, filtro, texto, etiqueta) = (null, new FiltroTickets(Proyecto: Clave), "", "");
+        estados = (await Api.VerFlujoAsync(Clave)).Estados;
+        usuarios = await Api.ListarUsuariosAsync();
+        await ConsultarAsync();
+    }
+
+    private async Task ConsultarAsync() => pagina = await Api.ConsultarTicketsAsync(filtro);
+
+    private Task FiltrarAsync(FiltroTickets nuevo)
+    {
+        filtro = nuevo with { Pagina = 1 };
+        return Ejecutar(ConsultarAsync);
+    }
+
+    private Task BuscarAsync() => FiltrarAsync(filtro with { Texto = texto, Etiqueta = etiqueta });
+
+    private Task IrAsync(int numero)
+    {
+        filtro = filtro with { Pagina = numero };
+        return Ejecutar(ConsultarAsync);
+    }
+}

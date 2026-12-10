@@ -1,0 +1,46 @@
+<div class="campos">
+    <label>
+        Responsable
+        <select @bind:get="Filtro.Responsable ?? string.Empty"
+                @bind:set="v => CambiarAsync(Filtro with { Responsable = v })">
+            <option value="">Todos</option>
+            <option value="ninguno">Sin responsable</option>
+            @foreach (var usuario in Usuarios)
+            {
+                <option value="@usuario.Alias">@usuario.Nombre</option>
+            }
+        </select>
+    </label>
+    <label>
+        Tipo
+        <select @bind:get="Filtro.Tipo" @bind:set="v => CambiarAsync(Filtro with { Tipo = v })">
+            <option value="">Todos</option>
+            @foreach (var tipo in Enum.GetValues<TipoTicket>())
+            {
+                <option value="@tipo">@Formato.Texto(tipo)</option>
+            }
+        </select>
+    </label>
+    <label>
+        Prioridad
+        <select @bind:get="Filtro.Prioridad" @bind:set="v => CambiarAsync(Filtro with { Prioridad = v })">
+            <option value="">Todas</option>
+            @foreach (var prioridad in Enum.GetValues<Prioridad>())
+            {
+                <option value="@prioridad">@Formato.Texto(prioridad)</option>
+            }
+        </select>
+    </label>
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FiltroTickets Filtro { get; set; } = new();
+    [Parameter] public EventCallback<FiltroTickets> FiltroChanged { get; set; }
+    [Parameter] public IReadOnlyList<UsuarioDto> Usuarios { get; set; } = [];
+
+    /// <summary>Filtros propios de la página, en la misma fila.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private Task CambiarAsync(FiltroTickets nuevo) => FiltroChanged.InvokeAsync(nuevo);
+}

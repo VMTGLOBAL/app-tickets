@@ -1,0 +1,72 @@
+@page "/tickets/nuevo"
+@inherits PaginaBase
+@inject NavigationManager Navegacion
+
+<PageTitle>Ticket nuevo</PageTitle>
+
+<h1>Ticket nuevo</h1>
+<AvisoSinActor Mostrar="!PuedeEscribir" />
+
+<EstadoPagina Cargando="Cargando" Error="@Error" Vacio="proyectos is null">
+    <form class="formulario" @onsubmit="CrearAsync">
+        <label>
+            Proyecto
+            <select @bind="clave">
+                <option value="">Elige un proyecto</option>
+                @foreach (var proyecto in proyectos!.Where(p => !p.Archivado))
+                {
+                    <option value="@proyecto.Clave">@proyecto.Clave · @proyecto.Nombre</option>
+                }
+            </select>
+        </label>
+        <label>
+            Tipo
+            <select @bind="tipo">
+                @foreach (var valor in Enum.GetValues<TipoTicket>())
+                {
+                    <option value="@valor">@Formato.Texto(valor)</option>
+                }
+            </select>
+        </label>
+        <label>
+            Prioridad
+            <select @bind="prioridad">
+                @foreach (var valor in Enum.GetValues<Prioridad>())
+                {
+                    <option value="@valor">@Formato.Texto(valor)</option>
+                }
+            </select>
+        </label>
+        <label>Título <input @bind="titulo" /></label>
+        <label>Descripción <textarea rows="6" @bind="descripcion"></textarea></label>
+        <label>Etiquetas, separadas por comas <input @bind="etiquetas" /></label>
+        <button type="submit" class="boton" disabled="@(!PuedeEscribir)">Crear ticket</button>
+    </form>
+</EstadoPagina>
+
+@code {
+    private List<ProyectoResumen>? proyectos;
+    private string clave = "";
+    private TipoTicket tipo = TipoTicket.Tarea;
+    private Prioridad prioridad = Prioridad.Media;
+    private string titulo = "";
+    private string descripcion = "";
+    private string etiquetas = "";
+
+    [SupplyParameterFromQuery] public string? Proyecto { get; set; }
+
+    protected override async Task CargarAsync()
+    {
+        proyectos = await Api.ListarProyectosAsync();
+        clave = proyectos.FirstOrDefault(p =>
+            string.Equals(p.Clave, Proyecto, StringComparison.OrdinalIgnoreCase))?.Clave ?? "";
+    }
+
+    private Task CrearAsync() => Ejecutar(async () =>
+    {
+        var datos = new CrearTicketSolicitud(
+            clave, tipo, titulo, descripcion, prioridad, Formato.Etiquetas(etiquetas));
+        var creado = await Api.CrearTicketAsync(datos);
+        Navegacion.NavigateTo($"/tickets/{creado.Clave}");
+    });
+}
