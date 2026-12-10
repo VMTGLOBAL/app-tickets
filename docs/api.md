@@ -28,7 +28,7 @@ dotnet user-secrets set "Integraciones:Claves:claude" "<clave larga y aleatoria>
 | Código | Cuándo | Cuerpo |
 |---|---|---|
 | 400 | Se rompe una regla de negocio (`ErrorDominio`) o la solicitud no se puede leer | `{ "mensaje": "..." }` |
-| 401 | Escritura sin actor válido | `{ "mensaje": "..." }` |
+| 401 | Escritura sin actor válido (`ActorNoValido`): falta la cabecera, el usuario no existe o está inactivo, o la clave de API no corresponde a una integración | `{ "mensaje": "..." }` |
 | 404 | No existe el proyecto, ticket, estado, transición o usuario (`NoEncontrado`) | `{ "mensaje": "..." }` |
 
 El mensaje va en español y se puede mostrar tal cual a una persona o devolver tal cual a un agente.

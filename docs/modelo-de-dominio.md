@@ -102,7 +102,7 @@ Jira sirve de modelo. Se toma lo que hace falta para gestionar tickets de desarr
 `Id`, `TicketId`, `AutorId`, `Fecha` (UTC), `Campo`, `ValorAnterior`, `ValorNuevo`. Los valores se guardan como el texto que vería una persona (el nombre del estado, no su Id).
 
 ### EtiquetaTicket
-`TicketId`, `Nombre`. El nombre se normaliza: minúsculas, sin tildes, espacios como guion, hasta 30 caracteres.
+`TicketId`, `Nombre`. El nombre se normaliza: minúsculas, sin tildes (la «ñ» se conserva) y espacios como guion. Una etiqueta de más de 30 caracteres se rechaza.
 
 ## 3. Reglas de negocio
 
@@ -113,19 +113,19 @@ Cada regla tiene un número para citarla en las pruebas y en los tickets.
 - R2. Un proyecto nuevo nace con el flujo por defecto de la sección 4.
 - R3. Un flujo válido tiene exactamente un estado inicial, de categoría PorHacer, y al menos un estado de categoría Hecho.
 - R4. El nombre de un estado no se repite dentro del proyecto.
-- R5. No se elimina un estado que tiene tickets, que es el inicial o que es el único de categoría Hecho. Al eliminar un estado se eliminan sus transiciones.
+- R5. No se elimina un estado que tiene tickets, que es el inicial o que es el único de categoría Hecho. Al eliminar un estado se eliminan sus transiciones. Tampoco se cambia la categoría de un estado que tiene tickets.
 - R6. Una transición une dos estados distintos del mismo proyecto y no se duplica (mismo origen y destino).
-- R7. Un proyecto archivado no admite tickets nuevos ni cambios en los existentes. Sí se puede consultar.
+- R7. Un proyecto archivado no admite tickets nuevos ni ningún cambio en los existentes: ni comentarios, ni transiciones, ni cambios en el flujo. Sí se puede consultar.
 
 **Tickets**
-- R8. Un ticket nace en el estado inicial de su proyecto, sin responsable, con prioridad Media si no se indica otra, y toma el `SiguienteNumero` del proyecto. Un número nunca se reutiliza.
+- R8. Un ticket nace en el estado inicial de su proyecto, al final de esa columna, sin responsable, con prioridad Media si no se indica otra, y toma el `SiguienteNumero` del proyecto. Un número nunca se reutiliza.
 - R9. El título tiene de 5 a 150 caracteres después de quitar espacios de los extremos.
 - R10. El informante y el responsable son usuarios activos. Una integración puede ser responsable.
 - R11. Un ticket solo cambia de estado por una transición que exista en su proyecto desde su estado actual.
-- R12. Pasar a un estado de categoría Hecho exige una nota de resolución de al menos 10 caracteres. El commit es opcional; si se indica, tiene de 7 a 40 caracteres hexadecimales. Se registra `ResueltoEl`.
-- R13. Salir de un estado de categoría Hecho (reabrir) exige un motivo de al menos 10 caracteres, que se guarda como comentario, y limpia `Resolucion`, `CommitSolucion` y `ResueltoEl`.
+- R12. Pasar a un estado de categoría Hecho desde otra categoría exige una nota de resolución de al menos 10 caracteres. El commit es opcional; si se indica, tiene de 7 a 40 caracteres hexadecimales. Se registra `ResueltoEl`.
+- R13. Salir de la categoría Hecho (reabrir) exige un motivo de al menos 10 caracteres, que se guarda como comentario, y limpia `Resolucion`, `CommitSolucion` y `ResueltoEl`. Entre dos estados de categoría Hecho no se pide nada y la resolución se conserva.
 - R14. Un ticket en categoría Hecho no admite cambios de título, descripción, tipo, prioridad, responsable ni etiquetas hasta que se reabra. Sí admite comentarios.
-- R15. Un ticket lleva como máximo 8 etiquetas, sin repetir.
+- R15. Un ticket lleva como máximo 8 etiquetas, sin repetir: las que quedan iguales al normalizarlas cuentan como una.
 - R16. Un comentario tiene de 1 a 4.000 caracteres y su autor es un usuario activo.
 - R17. Cada cambio de título, descripción, tipo, prioridad, estado, responsable o etiquetas agrega una entrada al historial con el autor y la fecha. Un cambio que deja el mismo valor no agrega nada.
 - R18. Al cambiar de estado, el ticket queda al final de la columna de destino.
@@ -133,6 +133,17 @@ Cada regla tiene un número para citarla en las pruebas y en los tickets.
 **Acceso**
 - R19. Toda escritura identifica al usuario que actúa. Sin actor no hay escritura.
 - R20. El actor es un usuario activo.
+
+R19 y R20 las aplica `ServicioUsuarios.ResolverActorAsync`, que lanza `ActorNoValido`. Si el actor llega por una clave de API, además debe ser de tipo Integracion.
+
+**Límites de longitud**
+
+| Dato | Caracteres |
+|---|---|
+| Nombre del proyecto (obligatorio) | 1 a 100 |
+| Descripción del proyecto | hasta 2.000 |
+| Nombre de estado o de transición | 1 a 50 |
+| Nota de resolución y motivo de reapertura | 10 a 4.000 |
 
 ## 4. Flujo por defecto
 
@@ -160,8 +171,12 @@ Puertos del Dominio. Cada uno expone solo lo que usan sus servicios; la lista de
 | Puerto | Para qué |
 |---|---|
 | `IRepositorioUsuarios` | Listar usuarios y buscar por alias o Id. |
-| `IRepositorioProyectos` | Listar, buscar por clave con su flujo, guardar un proyecto y contar tickets por estado. |
-| `IRepositorioTickets` | Buscar por clave (con y sin detalle), consultar con filtros y paginación, guardar. |
+| `IConsultaProyectos` | Lecturas: listar, leer por clave o Id con su flujo y contar tickets por estado. |
+| `IRepositorioProyectos` | Escrituras: buscar para editar y guardar un proyecto. |
+| `IConsultaTickets` | Lecturas: leer por clave (con y sin detalle), consultar con filtros y paginación, y listar para el tablero. |
+| `IRepositorioTickets` | Escrituras: buscar para editar, agregar, guardar y dar la siguiente posición de una columna. |
+
+Las lecturas y las escrituras van en puertos separados para que cada servicio dependa solo de lo que usa. En `Datos/`, un mismo adaptador puede implementar los dos.
 
 Servicios de caso de uso, también en el Dominio:
 

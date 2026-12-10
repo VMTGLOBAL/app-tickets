@@ -1,0 +1,68 @@
+namespace Viamatica.Tickets.Pruebas.Dobles;
+
+public class RepositorioTicketsEnMemoria : IConsultaTickets, IRepositorioTickets
+{
+    private int _ultimoId;
+
+    public List<Ticket> Tickets { get; } = [];
+
+    /// <summary>Cuántas veces se guardó: una escritura que no guarda no sirve.</summary>
+    public int Guardados { get; private set; }
+
+    public Task<Ticket?> LeerPorClaveAsync(string clave, bool conDetalle) => PorClaveAsync(clave);
+
+    public Task<Ticket?> BuscarParaEditarAsync(string clave) => PorClaveAsync(clave);
+
+    public Task AgregarAsync(Proyecto proyecto, Ticket ticket)
+    {
+        Agregar(ticket);
+        Guardados++;
+        return Task.CompletedTask;
+    }
+
+    public Task GuardarAsync(Ticket ticket)
+    {
+        Guardados++;
+        return Task.CompletedTask;
+    }
+
+    public Task<int> SiguienteOrdenAsync(int estadoId) =>
+        Task.FromResult(Tickets.Where(t => t.EstadoId == estadoId).Select(t => t.Orden).DefaultIfEmpty(0).Max() + 1);
+
+    public Task<ResultadoTickets> ConsultarAsync(CriteriosTickets criterios)
+    {
+        var filtrados = Filtrar(criterios)
+            .OrderByDescending(t => t.ActualizadoEl)
+            .ThenByDescending(t => t.Id)
+            .ToList();
+        var pagina = filtrados.Skip((criterios.Pagina - 1) * criterios.Tamano).Take(criterios.Tamano).ToList();
+        return Task.FromResult(new ResultadoTickets(pagina, filtrados.Count));
+    }
+
+    public Task<IReadOnlyList<Ticket>> ListarAsync(CriteriosTickets criterios) =>
+        Task.FromResult<IReadOnlyList<Ticket>>(Filtrar(criterios).ToList());
+
+    public Ticket Agregar(Ticket ticket)
+    {
+        ticket.Id = ++_ultimoId;
+        Tickets.Add(ticket);
+        return ticket;
+    }
+
+    private Task<Ticket?> PorClaveAsync(string clave) =>
+        Task.FromResult(Tickets.FirstOrDefault(t => t.Clave == clave));
+
+    private IEnumerable<Ticket> Filtrar(CriteriosTickets c) => Tickets.Where(t =>
+        (c.ProyectoId is null || t.ProyectoId == c.ProyectoId)
+        && (c.EstadoIds is null || c.EstadoIds.Contains(t.EstadoId))
+        && (c.Tipo is null || t.Tipo == c.Tipo)
+        && (c.Prioridad is null || t.Prioridad == c.Prioridad)
+        && (c.ResponsableId is null || t.ResponsableId == c.ResponsableId)
+        && (!c.SinResponsable || t.ResponsableId is null)
+        && (c.Etiqueta is null || t.Etiquetas.Any(e => e.Nombre == c.Etiqueta))
+        && (c.Texto is null || Contiene(t, c.Texto)));
+
+    private static bool Contiene(Ticket ticket, string texto) =>
+        new[] { ticket.Clave, ticket.Titulo, ticket.Descripcion }
+            .Any(v => v.Contains(texto, StringComparison.OrdinalIgnoreCase));
+}
