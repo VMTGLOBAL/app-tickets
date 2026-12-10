@@ -1,0 +1,32 @@
+/* Primero para celular: las columnas van una debajo de otra. */
+.tablero {
+    display: grid;
+    gap: 0.75rem;
+    align-items: start;
+}
+
+.columna {
+    display: grid;
+    align-content: start;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    background: var(--gris);
+    border-radius: 6px;
+}
+
+.columna h2 {
+    margin: 0;
+}
+
+.columna ::deep .insignia {
+    justify-self: start;
+}
+
+@media (min-width: 900px) {
+    .tablero {
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(14rem, 1fr);
+        overflow-x: auto;
+        padding-bottom: 0.5rem;
+    }
+}

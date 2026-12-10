@@ -1,0 +1,132 @@
+@page "/proyectos/{Clave}"
+@inherits PaginaBase
+
+<PageTitle>Tablero @Clave</PageTitle>
+
+<h1>@(proyecto?.Nombre ?? Clave)</h1>
+<NavegacionProyecto Clave="@Clave" />
+<AvisoSinActor Mostrar="!PuedeEscribir" />
+<FiltrosBasicos Filtro="filtro" FiltroChanged="FiltrarAsync" Usuarios="usuarios" />
+
+<EstadoPagina Cargando="Cargando" Error="@Error" Vacio="tablero is null">
+    <div class="tablero">
+        @foreach (var columna in tablero!.Columnas)
+        {
+            <section class="columna" aria-label="@columna.Estado" @key="columna.Estado"
+                     @ondragover:preventDefault @ondrop:preventDefault @ondrop="() => SoltarAsync(columna.Estado)">
+                <h2>@columna.Estado (@columna.Tickets.Count)</h2>
+                <InsigniaCategoria Categoria="columna.Categoria" />
+                @if (columna.Tickets.Count == 0)
+                {
+                    <p class="suave">Sin tickets.</p>
+                }
+                @foreach (var ticket in columna.Tickets)
+                {
+                    <TarjetaTicket @key="ticket.Clave" Ticket="ticket" Deshabilitado="!PuedeEscribir"
+                                   MenuAbierto="menuDe == ticket.Clave" Transiciones="opciones"
+                                   AlArrastrar="t => arrastrado = t" AlAlternarMenu="AlternarMenuAsync"
+                                   AlElegir="t => ElegirAsync(ticket.Clave, t)" />
+                }
+            </section>
+        }
+    </div>
+</EstadoPagina>
+
+@if (pendiente is { } paso)
+{
+    <DialogoTransicion Clave="@paso.Clave" Transicion="paso.Transicion" Error="@errorDialogo"
+                       Deshabilitado="!PuedeEscribir" AlConfirmar="s => ConfirmarAsync(paso.Clave, s)"
+                       AlCancelar="() => pendiente = null" />
+}
+
+@code {
+    private ProyectoDto? proyecto;
+    private TableroDto? tablero;
+    private List<UsuarioDto> usuarios = [];
+    private FiltroTickets filtro = new();
+    private TicketResumen? arrastrado;
+    private string? menuDe;
+    private List<TransicionDisponible>? opciones;
+    private (string Clave, TransicionDisponible Transicion)? pendiente;
+    private string? errorDialogo;
+
+    [Parameter] public string Clave { get; set; } = "";
+
+    protected override async Task CargarAsync()
+    {
+        (proyecto, tablero, pendiente, menuDe) = (null, null, null, null);
+        proyecto = await Api.VerProyectoAsync(Clave);
+        usuarios = await Api.ListarUsuariosAsync();
+        await RecargarAsync();
+    }
+
+    private async Task RecargarAsync() => tablero = await Api.VerTableroAsync(Clave, filtro);
+
+    private Task FiltrarAsync(FiltroTickets nuevo)
+    {
+        filtro = nuevo;
+        return Ejecutar(RecargarAsync);
+    }
+
+    private async Task AlternarMenuAsync(TicketResumen ticket)
+    {
+        (menuDe, opciones) = (menuDe == ticket.Clave ? null : ticket.Clave, null);
+        if (menuDe is null) return;
+
+        if (!await Ejecutar(async () => opciones = await Api.ListarTransicionesAsync(ticket.Clave)))
+        {
+            menuDe = null;
+        }
+    }
+
+    // El menú y el arrastre terminan aquí: las dos vías ejecutan la misma transición.
+    private async Task ElegirAsync(string clave, TransicionDisponible transicion)
+    {
+        menuDe = null;
+        if (transicion.ExigeResolucion || transicion.ExigeMotivo)
+        {
+            (pendiente, errorDialogo) = ((clave, transicion), null);
+            return;
+        }
+
+        await MoverAsync(clave, new TransicionSolicitud(transicion.EstadoDestino));
+    }
+
+    private async Task SoltarAsync(string estado)
+    {
+        var ticket = arrastrado;
+        arrastrado = null;
+        if (ticket is null || ticket.Estado == estado || !PuedeEscribir) return;
+
+        List<TransicionDisponible> disponibles = [];
+        if (!await Ejecutar(async () => disponibles = await Api.ListarTransicionesAsync(ticket.Clave))) return;
+
+        var transicion = disponibles.FirstOrDefault(t => t.EstadoDestino == estado);
+        if (transicion is not null)
+        {
+            await ElegirAsync(ticket.Clave, transicion);
+        }
+        else
+        {
+            // No hay camino: la API responde con la regla que lo impide.
+            await MoverAsync(ticket.Clave, new TransicionSolicitud(estado));
+        }
+    }
+
+    private Task<bool> MoverAsync(string clave, TransicionSolicitud solicitud) => Ejecutar(async () =>
+    {
+        await Api.EjecutarTransicionAsync(clave, solicitud);
+        await RecargarAsync();
+    });
+
+    private async Task ConfirmarAsync(string clave, TransicionSolicitud solicitud)
+    {
+        if (await MoverAsync(clave, solicitud))
+        {
+            pendiente = null;
+            return;
+        }
+
+        (errorDialogo, Error) = (Error, null);
+    }
+}

@@ -1,0 +1,12 @@
+.navegacion-proyecto {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+/* Los enlaces los dibuja NavLink, por eso ::deep. */
+.navegacion-proyecto ::deep a.active {
+    color: var(--navy);
+    font-weight: bold;
+}

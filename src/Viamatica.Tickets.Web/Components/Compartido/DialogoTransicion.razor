@@ -1,0 +1,64 @@
+<div class="dialogo-fondo">
+    <div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="dialogo-titulo" @onkeydown="TeclaAsync">
+        <h2 id="dialogo-titulo">@Transicion.Nombre @Clave: pasa a @Transicion.EstadoDestino</h2>
+        <form class="formulario" @onsubmit="ConfirmarAsync">
+            @if (Transicion.ExigeResolucion)
+            {
+                <label>
+                    Nota de resolución
+                    <textarea rows="4" @ref="primerCampo" @bind="resolucion"></textarea>
+                </label>
+                <label>
+                    Commit (opcional)
+                    <input @bind="commit" />
+                </label>
+            }
+            @if (Transicion.ExigeMotivo)
+            {
+                <label>
+                    Motivo
+                    <textarea rows="3" @ref="primerCampo" @bind="motivo"></textarea>
+                </label>
+            }
+            @if (Error is not null)
+            {
+                <p class="mensaje error" role="alert">@Error</p>
+            }
+            <div class="acciones">
+                <button type="submit" class="boton" disabled="@Deshabilitado">Confirmar</button>
+                <button type="button" class="boton secundario" @onclick="AlCancelar">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@code {
+    private ElementReference primerCampo;
+    private string resolucion = "";
+    private string commit = "";
+    private string motivo = "";
+
+    [Parameter, EditorRequired] public string Clave { get; set; } = "";
+    [Parameter, EditorRequired] public TransicionDisponible Transicion { get; set; } = default!;
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public bool Deshabilitado { get; set; }
+    [Parameter] public EventCallback<TransicionSolicitud> AlConfirmar { get; set; }
+    [Parameter] public EventCallback AlCancelar { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && (Transicion.ExigeResolucion || Transicion.ExigeMotivo))
+        {
+            await primerCampo.FocusAsync();
+        }
+    }
+
+    private Task ConfirmarAsync() => AlConfirmar.InvokeAsync(new TransicionSolicitud(
+        Transicion.EstadoDestino,
+        Transicion.ExigeResolucion ? resolucion : null,
+        Transicion.ExigeResolucion && !string.IsNullOrWhiteSpace(commit) ? commit : null,
+        Transicion.ExigeMotivo ? motivo : null));
+
+    private Task TeclaAsync(KeyboardEventArgs tecla) =>
+        tecla.Key == "Escape" ? AlCancelar.InvokeAsync() : Task.CompletedTask;
+}

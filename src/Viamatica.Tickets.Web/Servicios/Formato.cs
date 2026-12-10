@@ -1,0 +1,19 @@
+using System.Globalization;
+using Viamatica.Tickets.Dominio.Reglas;
+
+namespace Viamatica.Tickets.Web.Servicios;
+
+public static class Formato
+{
+    public static string Fecha(DateTime fecha) =>
+        fecha.ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+    public static string FechaHora(DateTime fecha) =>
+        fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+
+    public static string Texto(Enum valor) => Rotulos.De(valor);
+
+    /// <summary>Convierte «a, b ,c» en la lista que espera la API.</summary>
+    public static List<string> Etiquetas(string texto) =>
+        [.. texto.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+}

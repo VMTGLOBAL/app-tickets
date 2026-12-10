@@ -1,3 +1,4 @@
+/* Todos los colores se declaran aquí; en el resto de la web se usan con var(...). */
 :root {
     --navy: #1F3864;
     --azul: #2F5496;
@@ -9,6 +10,20 @@
     --texto: #262626;
     --texto-suave: #5A6472;
     --blanco: #FFFFFF;
+    /* Negro sobre cian oscuro: el blanco no llega al contraste de 4,5:1. */
+    --tinta: #000000;
+    --velo: rgba(31, 56, 100, 0.55);
+    --error: #A4161A;
+    --aviso: #FFF6E0;
+
+    --prioridad-baja: #4A5568;
+    --prioridad-media: #2F5496;
+    --prioridad-alta: #8A4200;
+    --prioridad-critica: #A4161A;
+
+    --categoria-porhacer: #4A5568;
+    --categoria-encurso: #0B5F8A;
+    --categoria-hecho: #1E6B3A;
 }
 
 * {
@@ -20,6 +35,7 @@ body {
     color: var(--texto);
     background: var(--blanco);
     font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif;
+    line-height: 1.4;
 }
 
 h1,
@@ -27,6 +43,22 @@ h2,
 h3 {
     color: var(--navy);
     font-family: Cambria, Caladea, Georgia, serif;
+}
+
+h1 {
+    font-size: 1.6rem;
+}
+
+h2 {
+    font-size: 1.15rem;
+}
+
+h1,
+h2,
+p,
+a,
+dd {
+    overflow-wrap: anywhere;
 }
 
 a {
@@ -38,18 +70,181 @@ a {
     outline-offset: 2px;
 }
 
-.cabecera {
-    padding: 0.75rem 1rem;
-    background: var(--navy);
-}
-
-.cabecera a {
-    color: var(--blanco);
-    font-family: Cambria, Caladea, Georgia, serif;
-    font-size: 1.25rem;
-    text-decoration: none;
-}
-
 .contenido {
     padding: 1rem;
+}
+
+input,
+select,
+textarea,
+button {
+    font: inherit;
+}
+
+input,
+select,
+textarea {
+    width: 100%;
+    padding: 0.45rem 0.5rem;
+    color: var(--texto);
+    background: var(--blanco);
+    border: 1px solid var(--texto-suave);
+    border-radius: 4px;
+}
+
+.formulario {
+    display: grid;
+    gap: 0.75rem;
+    max-width: 40rem;
+    padding: 0.75rem 0;
+}
+
+.campos {
+    display: grid;
+    gap: 0.75rem;
+    align-items: end;
+    margin: 0.75rem 0;
+}
+
+.campo {
+    display: block;
+    max-width: 20rem;
+}
+
+.boton {
+    justify-self: start;
+    padding: 0.5rem 0.9rem;
+    color: var(--tinta);
+    background: var(--cian-oscuro);
+    border: 1px solid var(--cian-oscuro);
+    border-radius: 4px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.boton.secundario {
+    color: var(--navy);
+    background: var(--blanco);
+    border-color: var(--azul);
+}
+
+.boton:disabled {
+    color: var(--texto-suave);
+    background: var(--gris);
+    border-color: var(--borde);
+    cursor: not-allowed;
+}
+
+.acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.rejilla,
+.filas {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0;
+    list-style: none;
+}
+
+.tarjeta {
+    padding: 0.75rem;
+    background: var(--tarjeta);
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+}
+
+.tarjeta p,
+.tarjeta h2 {
+    margin: 0.25rem 0;
+}
+
+.bloque {
+    margin: 1rem 0;
+    padding: 0.75rem;
+    background: var(--gris);
+    border-radius: 6px;
+}
+
+summary {
+    color: var(--azul);
+    cursor: pointer;
+}
+
+dt {
+    color: var(--texto-suave);
+}
+
+dd {
+    margin: 0 0 0.5rem;
+}
+
+.suave {
+    color: var(--texto-suave);
+}
+
+.texto-libre {
+    white-space: pre-wrap;
+}
+
+.mensaje {
+    padding: 0.5rem 0.75rem;
+    background: var(--gris);
+    border-radius: 4px;
+}
+
+.mensaje.error {
+    position: sticky;
+    top: 0.5rem;
+    z-index: 5;
+    color: var(--error);
+    background: var(--blanco);
+    border: 1px solid var(--error);
+}
+
+.aviso {
+    padding: 0.5rem 0.75rem;
+    background: var(--aviso);
+    border-radius: 4px;
+}
+
+.insignia,
+.etiqueta {
+    display: inline-block;
+    padding: 0.1rem 0.5rem;
+    background: var(--blanco);
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-size: 0.9rem;
+}
+
+.etiqueta {
+    color: var(--texto-suave);
+}
+
+.prioridad-baja { color: var(--prioridad-baja); }
+.prioridad-media { color: var(--prioridad-media); }
+.prioridad-alta { color: var(--prioridad-alta); }
+.prioridad-critica { color: var(--prioridad-critica); font-weight: bold; }
+
+.categoria-porhacer { color: var(--categoria-porhacer); }
+.categoria-encurso { color: var(--categoria-encurso); }
+.categoria-hecho { color: var(--categoria-hecho); }
+
+@media (min-width: 700px) {
+    .contenido {
+        padding: 1.5rem 2rem;
+    }
+
+    .campos {
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 14rem);
+    }
+
+    .rejilla {
+        grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    }
 }

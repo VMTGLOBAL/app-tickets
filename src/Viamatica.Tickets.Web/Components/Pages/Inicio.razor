@@ -1,5 +1,77 @@
 @page "/"
+@inherits PaginaBase
 
 <PageTitle>VIAMATICA Tickets</PageTitle>
 
 <h1>Proyectos</h1>
+<AvisoSinActor Mostrar="!PuedeEscribir" />
+
+<EstadoPagina Cargando="Cargando" Error="@Error" Vacio="proyectos is null">
+    @if (proyectos!.Count == 0)
+    {
+        <p class="mensaje">Todavía no hay proyectos. Crea el primero.</p>
+    }
+    <ul class="rejilla">
+        @foreach (var proyecto in proyectos)
+        {
+            <li class="tarjeta" @key="proyecto.Clave">
+                <h2><a href="@($"/proyectos/{proyecto.Clave}")">@proyecto.Clave · @proyecto.Nombre</a></h2>
+                <p>@proyecto.Descripcion</p>
+                <p class="suave">
+                    Lidera @proyecto.Lider.Nombre
+                    @if (proyecto.Archivado)
+                    {
+                        <strong> · Archivado</strong>
+                    }
+                </p>
+                <p class="acciones">
+                    <InsigniaCategoria Categoria="CategoriaEstado.PorHacer" Texto="@($"Por hacer: {proyecto.Conteos.PorHacer}")" />
+                    <InsigniaCategoria Categoria="CategoriaEstado.EnCurso" Texto="@($"En curso: {proyecto.Conteos.EnCurso}")" />
+                    <InsigniaCategoria Categoria="CategoriaEstado.Hecho" Texto="@($"Hecho: {proyecto.Conteos.Hecho}")" />
+                </p>
+            </li>
+        }
+    </ul>
+
+    <details class="bloque">
+        <summary>Crear proyecto</summary>
+        <form class="formulario" @onsubmit="CrearAsync">
+            <label>Clave (de 2 a 10 letras o números) <input @bind="clave" maxlength="10" /></label>
+            <label>Nombre <input @bind="nombre" /></label>
+            <label>Descripción <textarea rows="3" @bind="descripcion"></textarea></label>
+            <label>
+                Líder
+                <select @bind="lider">
+                    <option value="">Elige un usuario</option>
+                    @foreach (var usuario in usuarios)
+                    {
+                        <option value="@usuario.Alias">@usuario.Nombre</option>
+                    }
+                </select>
+            </label>
+            <button type="submit" class="boton" disabled="@(!PuedeEscribir)">Crear proyecto</button>
+        </form>
+    </details>
+</EstadoPagina>
+
+@code {
+    private List<ProyectoResumen>? proyectos;
+    private List<UsuarioDto> usuarios = [];
+    private string clave = "";
+    private string nombre = "";
+    private string descripcion = "";
+    private string lider = "";
+
+    protected override async Task CargarAsync()
+    {
+        proyectos = await Api.ListarProyectosAsync();
+        usuarios = await Api.ListarUsuariosAsync();
+    }
+
+    private Task CrearAsync() => Ejecutar(async () =>
+    {
+        await Api.CrearProyectoAsync(new CrearProyectoSolicitud(clave, nombre, descripcion, lider));
+        (clave, nombre, descripcion, lider) = ("", "", "", "");
+        proyectos = await Api.ListarProyectosAsync();
+    });
+}
