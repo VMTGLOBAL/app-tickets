@@ -1,0 +1,71 @@
+[
+  {
+    "clave": "DEP",
+    "nombre": "App Deprati",
+    "descripcion": "App de clientes del taller «Programación con IA para Desarrolladores». Código en VMTGLOBAL/fideliza-lab; los tickets se comprobaron contra la rama taller-4.",
+    "lider": "lparedes",
+    "estados": [
+      {
+        "nombre": "Por hacer",
+        "categoria": "PorHacer",
+        "orden": 1,
+        "esInicial": true
+      },
+      {
+        "nombre": "En curso",
+        "categoria": "EnCurso",
+        "orden": 2,
+        "esInicial": false
+      },
+      {
+        "nombre": "En revisión",
+        "categoria": "EnCurso",
+        "orden": 3,
+        "esInicial": false
+      },
+      {
+        "nombre": "Hecho",
+        "categoria": "Hecho",
+        "orden": 4,
+        "esInicial": false
+      }
+    ],
+    "transiciones": [
+      {
+        "nombre": "Iniciar",
+        "origen": "Por hacer",
+        "destino": "En curso"
+      },
+      {
+        "nombre": "Detener",
+        "origen": "En curso",
+        "destino": "Por hacer"
+      },
+      {
+        "nombre": "Enviar a revisión",
+        "origen": "En curso",
+        "destino": "En revisión"
+      },
+      {
+        "nombre": "Devolver",
+        "origen": "En revisión",
+        "destino": "En curso"
+      },
+      {
+        "nombre": "Aprobar",
+        "origen": "En revisión",
+        "destino": "Hecho"
+      },
+      {
+        "nombre": "Resolver",
+        "origen": "En curso",
+        "destino": "Hecho"
+      },
+      {
+        "nombre": "Reabrir",
+        "origen": "Hecho",
+        "destino": "Por hacer"
+      }
+    ]
+  }
+]

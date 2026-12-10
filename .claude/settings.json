@@ -1,0 +1,67 @@
+{
+  "worktree": {
+    "baseRef": "head"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(dotnet build *)",
+      "Bash(dotnet test *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "PowerShell(dotnet build *)",
+      "PowerShell(dotnet test *)",
+      "PowerShell(git status *)",
+      "PowerShell(git diff *)",
+      "PowerShell(git log *)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(dotnet ef database update *)",
+      "Bash(dotnet add * package *)",
+      "Bash(dotnet user-secrets *)",
+      "PowerShell(git push *)",
+      "PowerShell(dotnet ef database update *)",
+      "PowerShell(dotnet add * package *)",
+      "PowerShell(dotnet user-secrets *)"
+    ],
+    "deny": [
+      "Bash(git reset --hard *)",
+      "Bash(dotnet ef database drop *)",
+      "PowerShell(git reset --hard *)",
+      "PowerShell(dotnet ef database drop *)",
+      "Read(**/.env)",
+      "Read(**/secrets.json)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/guardia.sh\" inicio-sesion",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/guardia.sh\" bloquear",
+            "timeout": 120
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/guardia.sh\" confirmar-borrado",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}

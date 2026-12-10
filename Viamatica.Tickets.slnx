@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Viamatica.Tickets.Api/Viamatica.Tickets.Api.csproj" />
+    <Project Path="src/Viamatica.Tickets.Dominio/Viamatica.Tickets.Dominio.csproj" />
+    <Project Path="src/Viamatica.Tickets.Web/Viamatica.Tickets.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Viamatica.Tickets.Pruebas/Viamatica.Tickets.Pruebas.csproj" />
+  </Folder>
+</Solution>
