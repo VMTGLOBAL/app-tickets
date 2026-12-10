@@ -13,8 +13,17 @@ public class RepositorioTicketsEnMemoria : IConsultaTickets, IRepositorioTickets
 
     public Task<Ticket?> BuscarParaEditarAsync(string clave) => PorClaveAsync(clave);
 
+    /// <summary>Cuántas veces seguidas dirá que otro tomó el número.</summary>
+    public int ConflictosPendientes { get; set; }
+
     public Task AgregarAsync(Proyecto proyecto, Ticket ticket)
     {
+        if (ConflictosPendientes > 0)
+        {
+            ConflictosPendientes--;
+            throw new ConflictoDeNumero();
+        }
+
         Agregar(ticket);
         Guardados++;
         return Task.CompletedTask;
@@ -35,7 +44,7 @@ public class RepositorioTicketsEnMemoria : IConsultaTickets, IRepositorioTickets
             .OrderByDescending(t => t.ActualizadoEl)
             .ThenByDescending(t => t.Id)
             .ToList();
-        var pagina = filtrados.Skip((criterios.Pagina - 1) * criterios.Tamano).Take(criterios.Tamano).ToList();
+        var pagina = filtrados.Skip(criterios.Saltar).Take(criterios.Tamano).ToList();
         return Task.FromResult(new ResultadoTickets(pagina, filtrados.Count));
     }
 

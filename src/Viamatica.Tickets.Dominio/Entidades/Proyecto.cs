@@ -23,17 +23,23 @@ public class Proyecto
 
     public static Proyecto Crear(string clave, string nombre, string? descripcion, Usuario lider)
     {
+        var proyecto = SinFlujo(clave, nombre, descripcion, lider);
+        FlujoPorDefecto.Aplicar(proyecto);
+        return proyecto;
+    }
+
+    /// <summary>Para cargar un proyecto que trae su propio flujo. Quien lo use llama a <see cref="ValidarFlujo"/>.</summary>
+    public static Proyecto SinFlujo(string clave, string nombre, string? descripcion, Usuario lider)
+    {
         ValidarClave(clave);
         lider.ExigirActivo("El líder del proyecto");
-        var proyecto = new Proyecto
+        return new Proyecto
         {
             Clave = clave,
             Nombre = Validar.Longitud(nombre, 1, MaximoNombre, "El nombre del proyecto debe tener de 1 a 100 caracteres."),
             Descripcion = Validar.Longitud(descripcion, 0, MaximoDescripcion, "La descripción del proyecto admite hasta 2.000 caracteres."),
             LiderId = lider.Id,
         };
-        FlujoPorDefecto.Aplicar(proyecto);
-        return proyecto;
     }
 
     public static void ValidarClave(string? clave)

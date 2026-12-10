@@ -66,6 +66,36 @@ public class Ticket
         };
     }
 
+    /// <summary>Carga un ticket existente con las mismas reglas que se le exigirían al crearlo y resolverlo.</summary>
+    public static Ticket Importar(Proyecto proyecto, TicketImportado datos)
+    {
+        if (datos.Numero < 1) throw new ErrorDominio("El número del ticket empieza en 1.");
+        datos.Informante.ExigirActivo("El informante");
+        datos.Responsable?.ExigirActivo("El responsable");
+        var estado = proyecto.EstadoPorNombre(datos.Estado);
+
+        var ticket = new Ticket
+        {
+            ProyectoId = proyecto.Id,
+            Numero = datos.Numero,
+            Clave = $"{proyecto.Clave}-{datos.Numero}",
+            Tipo = datos.Tipo,
+            Titulo = ValidarTitulo(datos.Titulo),
+            Descripcion = ValidarDescripcion(datos.Descripcion),
+            Prioridad = datos.Prioridad,
+            EstadoId = estado.Id,
+            InformanteId = datos.Informante.Id,
+            ResponsableId = datos.Responsable?.Id,
+            Orden = datos.Orden,
+            CreadoEl = datos.CreadoEl,
+            ActualizadoEl = datos.ResueltoEl > datos.CreadoEl ? datos.ResueltoEl.Value : datos.CreadoEl,
+            Etiquetas = ValidarEtiquetas(datos.Etiquetas ?? []).Select(n => new EtiquetaTicket { Nombre = n }).ToList(),
+        };
+        ticket.CargarResolucion(estado, datos);
+        proyecto.SiguienteNumero = Math.Max(proyecto.SiguienteNumero, datos.Numero + 1);
+        return ticket;
+    }
+
     public void CambiarTitulo(Proyecto proyecto, string titulo, int actorId, DateTime fecha)
     {
         AsegurarEditable(proyecto);
@@ -181,6 +211,23 @@ public class Ticket
         Resolucion = nota;
         CommitSolucion = hash;
         ResueltoEl = fecha;
+    }
+
+    private void CargarResolucion(Estado estado, TicketImportado datos)
+    {
+        if (estado.Categoria == CategoriaEstado.Hecho)
+        {
+            var fecha = datos.ResueltoEl
+                ?? throw new ErrorDominio("Un ticket en Hecho necesita su fecha de resolución.");
+            Resolver(datos.Resolucion, datos.Commit, fecha);
+            return;
+        }
+
+        if (datos.ResueltoEl is not null || !string.IsNullOrWhiteSpace(datos.Resolucion)
+            || !string.IsNullOrWhiteSpace(datos.Commit))
+        {
+            throw new ErrorDominio("Solo un ticket en Hecho lleva resolución, commit o fecha de resolución.");
+        }
     }
 
     private void Reabrir(string? motivo, int actorId, DateTime fecha)
