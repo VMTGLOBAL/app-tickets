@@ -1,0 +1,587 @@
+[
+  {
+    "proyecto": "DEP",
+    "numero": 1,
+    "tipo": "Tarea",
+    "titulo": "Documentar el proyecto para Claude Code con CLAUDE.md y reglas por ruta",
+    "descripcion": "Qué se necesita\nQue Claude Code conozca los comandos, el mapa del proyecto y las convenciones del equipo sin que cada persona los repita en cada sesión.\n\nQué se espera\nUn CLAUDE.md en la raíz, uno en Deprati.Web y uno en Deprati.Dominio, más reglas por ruta para backend, base de datos y pruebas.",
+    "prioridad": "Alta",
+    "estado": "Hecho",
+    "informante": "lparedes",
+    "responsable": "lparedes",
+    "etiquetas": [
+      "claude-code",
+      "documentacion"
+    ],
+    "creadoEl": "2026-12-01T14:00:00Z",
+    "resueltoEl": "2026-12-02T14:41:36Z",
+    "resolucion": "Se agregaron el CLAUDE.md raíz, los de Deprati.Web y Deprati.Dominio, y las reglas backend, base-de-datos y pruebas en .claude/rules.",
+    "commit": "d55cf4e",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 2,
+    "tipo": "Tarea",
+    "titulo": "Proteger el repositorio con permisos y hooks guardianes",
+    "descripcion": "Qué se necesita\nQue una sesión de Claude Code no pueda ejecutar comandos destructivos por error: borrados recursivos, push forzado o a main, DROP y TRUNCATE, lectura de .env.\n\nQué se espera\nPermisos allow, ask y deny en settings.json, y hooks para lo que un prefijo de permiso no alcanza a ver.",
+    "prioridad": "Alta",
+    "estado": "Hecho",
+    "informante": "lparedes",
+    "responsable": "mcedeno",
+    "etiquetas": [
+      "claude-code",
+      "seguridad"
+    ],
+    "creadoEl": "2026-12-01T14:10:00Z",
+    "resueltoEl": "2026-12-02T15:01:46Z",
+    "resolucion": "Permisos por prefijo en .claude/settings.json y proyecto Guardia con los modos bloquear, confirmar-borrado e inicio-sesion.",
+    "commit": "02f2d9d",
+    "comentarios": [
+      {
+        "autor": "dmontalvo",
+        "texto": "Probado: el push a main y el borrado recursivo quedan bloqueados; borrar un archivo versionado pide confirmación.",
+        "fecha": "2026-12-02T16:20:00Z"
+      }
+    ]
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 3,
+    "tipo": "Historia",
+    "titulo": "Filtrar el catálogo por marca",
+    "descripcion": "Como cliente quiero ver solo los productos de una marca, para encontrar más rápido lo que busco.\n\nCriterios de aceptación\n- El catálogo ofrece una lista de marcas.\n- Al elegir una, solo se ven sus productos, dentro de la categoría elegida.\n- Se puede volver a ver todas las marcas.",
+    "prioridad": "Media",
+    "estado": "Hecho",
+    "informante": "srivas",
+    "responsable": "vandrade",
+    "etiquetas": [
+      "catalogo",
+      "frontend"
+    ],
+    "creadoEl": "2026-12-02T20:00:00Z",
+    "resueltoEl": "2026-12-04T03:27:47Z",
+    "resolucion": "Filtro por marca en el Dominio (FiltroProductos), parámetro marca en la API y selector en Catalogo.razor, con sus pruebas.",
+    "commit": "cb40647",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 4,
+    "tipo": "Historia",
+    "titulo": "Conectar la API a PostgreSQL con la contraseña en user-secrets",
+    "descripcion": "Como equipo queremos que la API use una base PostgreSQL compartida además de SQLite, sin guardar la contraseña en el repositorio.\n\nCriterios de aceptación\n- El motor se elige por configuración.\n- La cadena de conexión con su contraseña vive en user-secrets.\n- Al arrancar se crean las tablas que falten, sin borrar nada.",
+    "prioridad": "Alta",
+    "estado": "Hecho",
+    "informante": "lparedes",
+    "responsable": "mcedeno",
+    "etiquetas": [
+      "backend",
+      "base-de-datos"
+    ],
+    "creadoEl": "2026-12-03T15:00:00Z",
+    "resueltoEl": "2026-12-04T15:25:12Z",
+    "resolucion": "BaseDeDatos:Conexion y reintentos en DepratiDbContext.Configurar; CrearEsquema crea las tablas que faltan sin borrar. Documentado en README, CLAUDE.md y la regla de base de datos.",
+    "commit": "2b44332",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 5,
+    "tipo": "Tarea",
+    "titulo": "Preparar el repositorio para trabajar con worktrees en paralelo",
+    "descripcion": "Qué se necesita\nQue cada worktree de Claude Code parta del commit actual y no de la rama principal del remoto, para que herede CLAUDE.md, reglas y hooks.\n\nQué se espera\nLa configuración de worktree en settings.json, la carpeta de worktrees fuera de git y el plan del refactor hexagonal por escrito.",
+    "prioridad": "Media",
+    "estado": "Hecho",
+    "informante": "lparedes",
+    "responsable": "lparedes",
+    "etiquetas": [
+      "claude-code"
+    ],
+    "creadoEl": "2026-12-08T15:00:00Z",
+    "resueltoEl": "2026-12-09T14:09:39Z",
+    "resolucion": "worktree.baseRef en head, .claude/worktrees/ en .gitignore y plan/refactor-pedidos-hexagonal.md.",
+    "commit": "acea047",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 6,
+    "tipo": "Tarea",
+    "titulo": "Refactor hexagonal de Pedidos",
+    "descripcion": "Qué se necesita\nQue el caso de uso «crear pedido» no dependa de Entity Framework Core.\n\nQué se espera\nUn puerto en el Dominio, su adaptador de EF Core en la API, el registro con AddModuloPedidos y una prueba que vigile que el Dominio no referencia EF Core.",
+    "prioridad": "Alta",
+    "estado": "Hecho",
+    "informante": "lparedes",
+    "responsable": "mcedeno",
+    "etiquetas": [
+      "backend",
+      "arquitectura"
+    ],
+    "creadoEl": "2026-12-08T15:10:00Z",
+    "resueltoEl": "2026-12-09T15:00:28Z",
+    "resolucion": "Puerto IRepositorioPedidos, adaptador RepositorioPedidosEf, AddModuloPedidos, repositorio en memoria para las pruebas y ArquitecturaPruebas.",
+    "commit": "82017bb",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 7,
+    "tipo": "Tarea",
+    "titulo": "Refactor hexagonal de Catálogo, Cupones y Notificaciones",
+    "descripcion": "Qué se necesita\nRepetir el patrón de Pedidos en tres módulos más, cada uno en su worktree.\n\nQué se espera\nPor módulo: puerto, adaptador de EF Core, servicio, AddModulo y pruebas con repositorio en memoria.",
+    "prioridad": "Alta",
+    "estado": "Hecho",
+    "informante": "lparedes",
+    "responsable": "mcedeno",
+    "etiquetas": [
+      "backend",
+      "arquitectura"
+    ],
+    "creadoEl": "2026-12-09T15:02:00Z",
+    "resueltoEl": "2026-12-09T15:14:15Z",
+    "resolucion": "Un commit por módulo: Catálogo en 503c141, Cupones en aa44637 y Notificaciones en d270c89. Integrados en taller-4.",
+    "commit": "503c141",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 8,
+    "tipo": "Tarea",
+    "titulo": "Refactor hexagonal de Cliente, Tarjetas de regalo y Cotización",
+    "descripcion": "Qué se necesita\nCompletar el patrón de Pedidos en los tres módulos que faltaban.\n\nQué se espera\nPor módulo: puerto, adaptador de EF Core, servicio, AddModulo y pruebas con repositorio en memoria.",
+    "prioridad": "Alta",
+    "estado": "Hecho",
+    "informante": "lparedes",
+    "responsable": "mcedeno",
+    "etiquetas": [
+      "backend",
+      "arquitectura"
+    ],
+    "creadoEl": "2026-12-09T15:03:00Z",
+    "resueltoEl": "2026-12-09T15:14:16Z",
+    "resolucion": "Un commit por módulo: Cliente en a2a2a6f, Tarjetas de regalo en f18fa4b y Cotización en e78d21b. Integrados en taller-4.",
+    "commit": "a2a2a6f",
+    "comentarios": [
+      {
+        "autor": "lparedes",
+        "texto": "Queda pendiente que Program.cs use los servicios nuevos. Abro tickets aparte por grupo de endpoints.",
+        "fecha": "2026-12-09T15:30:00Z"
+      }
+    ]
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 9,
+    "tipo": "Error",
+    "titulo": "Dos pedidos creados en el mismo segundo quedan con el mismo número",
+    "descripcion": "Qué pasa\nEl número del pedido se arma con la fecha hasta el segundo (DP-AAAAMMDDHHMMSS). Dos pedidos confirmados en el mismo segundo reciben el mismo número y nada lo impide.\n\nCómo verlo\nUna prueba que cree dos pedidos con la misma fecha: los dos salen con el mismo Numero.\n\nQué se espera\nUn número distinto por pedido, con una prueba que lo demuestre, y que la base rechace un número repetido.\n\nDónde mirar\nServicioPedidos.Crear en src/Deprati.Dominio/Pedidos.cs y el modelo en DepratiDbContext.",
+    "prioridad": "Alta",
+    "estado": "Por hacer",
+    "informante": "dmontalvo",
+    "responsable": null,
+    "etiquetas": [
+      "backend",
+      "pedidos"
+    ],
+    "creadoEl": "2026-12-09T16:00:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 10,
+    "tipo": "Error",
+    "titulo": "La tienda aparece abierta o cerrada según la hora del servidor",
+    "descripcion": "Qué pasa\nLa página Tiendas decide si un local está abierto con la hora local de la máquina donde corre la web. Si el servidor está en otra zona horaria, la etiqueta «Abierto» o «Cerrado» sale mal.\n\nCómo verlo\nCambiar la zona horaria de la máquina y abrir la página Tiendas.\n\nQué se espera\nQue se use la hora de Ecuador (UTC−5) sin depender del servidor, y pruebas de Local.EstaAbierto en las horas límite de apertura y cierre.\n\nDónde mirar\nsrc/Deprati.Web/Components/Pages/Locales.razor.",
+    "prioridad": "Media",
+    "estado": "Por hacer",
+    "informante": "dmontalvo",
+    "responsable": null,
+    "etiquetas": [
+      "frontend",
+      "locales"
+    ],
+    "creadoEl": "2026-12-09T16:10:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 11,
+    "tipo": "Error",
+    "titulo": "La fecha de vencimiento del cupón no usa el formato de la app",
+    "descripcion": "Qué pasa\nEn Cupones, la fecha de vencimiento se muestra como 31/12/2026. El resto de la app muestra las fechas con Formato.Fecha (31-DIC-2026).\n\nQué se espera\nQue la página use Formato.Fecha, como pide el CLAUDE.md de Deprati.Web.\n\nDónde mirar\nsrc/Deprati.Web/Components/Pages/Cupones.razor.",
+    "prioridad": "Baja",
+    "estado": "Por hacer",
+    "informante": "vandrade",
+    "responsable": null,
+    "etiquetas": [
+      "frontend",
+      "convenciones"
+    ],
+    "creadoEl": "2026-12-09T16:20:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 12,
+    "tipo": "Error",
+    "titulo": "El porcentaje de saldo ganado se formatea a mano en la página Status",
+    "descripcion": "Qué pasa\nLa página Status muestra el porcentaje de cada nivel con ToString directo. La convención de la web es pasar por la clase Formato.\n\nQué se espera\nUn método de Formato para porcentajes, con su uso en la página.\n\nDónde mirar\nsrc/Deprati.Web/Components/Pages/Status.razor y la clase Formato en Servicios/ApiCliente.cs.",
+    "prioridad": "Baja",
+    "estado": "Por hacer",
+    "informante": "vandrade",
+    "responsable": null,
+    "etiquetas": [
+      "frontend",
+      "convenciones"
+    ],
+    "creadoEl": "2026-12-09T16:25:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 13,
+    "tipo": "Error",
+    "titulo": "Mi carrito captura los errores de la API con su propio try/catch",
+    "descripcion": "Qué pasa\nAl recotizar, Mi carrito atrapa ErrorApi con un try/catch propio. La convención es usar Ejecutar(...) de PaginaBase.\n\nQué se espera\nQue la recotización siga la convención sin perder el mensaje que hoy se muestra junto al resumen del pedido.\n\nDónde mirar\nEl método Recotizar de src/Deprati.Web/Components/Pages/MiCarrito.razor.",
+    "prioridad": "Media",
+    "estado": "Por hacer",
+    "informante": "vandrade",
+    "responsable": null,
+    "etiquetas": [
+      "frontend",
+      "convenciones"
+    ],
+    "creadoEl": "2026-12-09T16:30:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 14,
+    "tipo": "Mejora",
+    "titulo": "La app no se adapta a pantallas de celular",
+    "descripcion": "Qué pasa\nLa hoja de estilos no tiene ninguna regla @media. En un celular la navegación, el catálogo y el carrito se ven como en escritorio.\n\nQué se espera\nDiseño adaptable en la cabecera, el catálogo, el detalle de producto y Mi carrito, comprobado a 360 px, 768 px y 1280 px de ancho.\n\nDónde mirar\nsrc/Deprati.Web/wwwroot/app.css. Conviene un .razor.css por página para que el trabajo se pueda repartir.",
+    "prioridad": "Alta",
+    "estado": "En curso",
+    "informante": "srivas",
+    "responsable": "vandrade",
+    "etiquetas": [
+      "frontend",
+      "responsive"
+    ],
+    "creadoEl": "2026-12-08T19:00:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": [
+      {
+        "autor": "vandrade",
+        "texto": "Empiezo por la cabecera y el catálogo. El carrito va en un segundo cambio.",
+        "fecha": "2026-12-10T14:00:00Z"
+      }
+    ]
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 15,
+    "tipo": "Tarea",
+    "titulo": "Los endpoints de catálogo y locales siguen consultando la base directamente",
+    "descripcion": "Qué pasa\nDesde el refactor hexagonal existe ServicioCatalogo, pero las rutas de categorías, marcas, productos y locales de Program.cs siguen recibiendo DepratiDbContext.\n\nQué se espera\nQue esas rutas llamen a ServicioCatalogo y que Program.cs no consulte la base para este módulo. La respuesta de cada ruta no cambia.\n\nDónde mirar\nsrc/Deprati.Api/Program.cs y src/Deprati.Dominio/ServicioCatalogo.cs.",
+    "prioridad": "Alta",
+    "estado": "En curso",
+    "informante": "lparedes",
+    "responsable": "mcedeno",
+    "etiquetas": [
+      "backend",
+      "arquitectura"
+    ],
+    "creadoEl": "2026-12-09T15:35:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": [
+      {
+        "autor": "mcedeno",
+        "texto": "Lo tomo. Propongo mover las rutas a un archivo por módulo para que los otros tickets no choquen en Program.cs.",
+        "fecha": "2026-12-10T14:10:00Z"
+      }
+    ]
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 16,
+    "tipo": "Tarea",
+    "titulo": "Los endpoints de cliente, movimientos y recargas no usan ServicioCliente",
+    "descripcion": "Qué pasa\nLas rutas de cliente, movimientos, recargas y canje de tarjeta de regalo de Program.cs trabajan con DepratiDbContext, aunque ServicioCliente ya cubre esos casos de uso.\n\nQué se espera\nQue las rutas llamen a ServicioCliente. La respuesta de cada ruta no cambia.\n\nDónde mirar\nsrc/Deprati.Api/Program.cs y src/Deprati.Dominio/ServicioCliente.cs.",
+    "prioridad": "Alta",
+    "estado": "Por hacer",
+    "informante": "lparedes",
+    "responsable": null,
+    "etiquetas": [
+      "backend",
+      "arquitectura"
+    ],
+    "creadoEl": "2026-12-09T15:36:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 17,
+    "tipo": "Tarea",
+    "titulo": "Los endpoints de notificaciones, cupones y tarjetas de regalo no usan sus servicios",
+    "descripcion": "Qué pasa\nLas rutas de notificaciones, cupones y tarjetas de regalo de Program.cs consultan DepratiDbContext. Ya existen ServicioNotificaciones, ServicioCupones y ServicioTarjetasRegalo.\n\nQué se espera\nQue cada ruta llame a su servicio. La respuesta de cada ruta no cambia.\n\nDónde mirar\nsrc/Deprati.Api/Program.cs y los tres servicios en src/Deprati.Dominio.",
+    "prioridad": "Media",
+    "estado": "Por hacer",
+    "informante": "lparedes",
+    "responsable": null,
+    "etiquetas": [
+      "backend",
+      "arquitectura"
+    ],
+    "creadoEl": "2026-12-09T15:37:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 18,
+    "tipo": "Tarea",
+    "titulo": "La cotización del pedido está duplicada en Program.cs",
+    "descripcion": "Qué pasa\nLa ruta de cotización arma la cotización dentro de Program.cs con las funciones locales CargarPedido y ClienteDemo. La misma lógica ya está en ServicioCotizacion.\n\nQué se espera\nQue la ruta llame a ServicioCotizacion y que desaparezcan de Program.cs las funciones que queden sin uso.\n\nDónde mirar\nsrc/Deprati.Api/Program.cs y src/Deprati.Dominio/ServicioCotizacion.cs.",
+    "prioridad": "Media",
+    "estado": "Por hacer",
+    "informante": "lparedes",
+    "responsable": null,
+    "etiquetas": [
+      "backend",
+      "arquitectura"
+    ],
+    "creadoEl": "2026-12-09T15:38:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 19,
+    "tipo": "Error",
+    "titulo": "Comprar una tarjeta de regalo puede fallar si el código se repite",
+    "descripcion": "Qué pasa\nEl código de la tarjeta se genera al azar en el endpoint. La tabla exige que sea único, pero nadie comprueba ni reintenta: si el código ya existe, la compra termina en un error del servidor.\n\nQué se espera\nQue la generación del código salga del endpoint, que un código repetido se resuelva sin que el cliente lo note y una prueba del caso.\n\nDónde mirar\nLa ruta POST de tarjetas de regalo en src/Deprati.Api/Program.cs y ServicioTarjetasRegalo.",
+    "prioridad": "Media",
+    "estado": "Por hacer",
+    "informante": "dmontalvo",
+    "responsable": null,
+    "etiquetas": [
+      "backend",
+      "tarjetas-regalo"
+    ],
+    "creadoEl": "2026-12-10T15:00:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 20,
+    "tipo": "Error",
+    "titulo": "La recarga de saldo acepta montos con más de dos decimales",
+    "descripcion": "Qué pasa\nLa API acepta una recarga de 10.999. La regla del Dominio dice que el dinero va con dos decimales.\n\nCómo verlo\nEnviar una recarga con monto 10.999 a la ruta de recargas del cliente.\n\nQué se espera\nQue Cliente.Recargar rechace el monto con un mensaje claro, y una prueba con varios valores.\n\nDónde mirar\nsrc/Deprati.Dominio/Cliente.cs.",
+    "prioridad": "Media",
+    "estado": "Por hacer",
+    "informante": "dmontalvo",
+    "responsable": null,
+    "etiquetas": [
+      "backend",
+      "saldo"
+    ],
+    "creadoEl": "2026-12-10T15:10:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 21,
+    "tipo": "Mejora",
+    "titulo": "La búsqueda de productos no encuentra palabras escritas sin tilde",
+    "descripcion": "Qué pasa\nBuscar «asimetrica» no devuelve la «Blusa Asimétrica Satinada». La búsqueda ignora mayúsculas pero no tildes.\n\nCómo verlo\nConsultar el listado de productos con el parámetro q igual a asimetrica.\n\nQué se espera\nQue la búsqueda ignore tildes en el nombre y en la marca, con el mismo resultado en SQLite y en PostgreSQL.\n\nDónde mirar\nLa búsqueda de productos del catálogo: ServicioCatalogo y su repositorio.",
+    "prioridad": "Media",
+    "estado": "Por hacer",
+    "informante": "srivas",
+    "responsable": null,
+    "etiquetas": [
+      "backend",
+      "catalogo"
+    ],
+    "creadoEl": "2026-12-10T15:20:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 22,
+    "tipo": "Mejora",
+    "titulo": "El listado de productos devuelve todo el catálogo sin paginar",
+    "descripcion": "Qué pasa\nEl listado de productos responde con todos los productos de una vez. Con un catálogo real, la respuesta y la página crecen sin límite.\n\nQué se espera\nPaginación en la API (página y tamaño, con un máximo) y que el catálogo de la web cargue por páginas.\n\nDónde mirar\nEl listado de productos en la API, ApiCliente y Catalogo.razor.",
+    "prioridad": "Media",
+    "estado": "Por hacer",
+    "informante": "srivas",
+    "responsable": null,
+    "etiquetas": [
+      "backend",
+      "catalogo",
+      "rendimiento"
+    ],
+    "creadoEl": "2026-12-10T15:25:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 23,
+    "tipo": "Tarea",
+    "titulo": "La prueba de arquitectura solo vigila Entity Framework Core",
+    "descripcion": "Qué pasa\nEl CLAUDE.md del Dominio dice que el proyecto no referencia EF Core, ASP.NET ni HttpClient. La prueba de arquitectura solo comprueba EF Core.\n\nQué se espera\nQue la prueba cubra también ASP.NET y System.Net.Http, y que falle si alguien agrega esa referencia.\n\nDónde mirar\ntests/Deprati.Pruebas/ArquitecturaPruebas.cs.",
+    "prioridad": "Media",
+    "estado": "Por hacer",
+    "informante": "lparedes",
+    "responsable": null,
+    "etiquetas": [
+      "pruebas",
+      "arquitectura"
+    ],
+    "creadoEl": "2026-12-10T15:30:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 24,
+    "tipo": "Tarea",
+    "titulo": "El CLAUDE.md raíz no refleja el refactor hexagonal completo",
+    "descripcion": "Qué pasa\nLa sección Arquitectura del CLAUDE.md raíz dice que el patrón está hecho solo para Pedidos. Desde el refactor hay puerto, adaptador y AddModulo para siete módulos; lo que falta es que Program.cs los use.\n\nQué se espera\nQue la sección describa el estado real y lo que queda pendiente. Sirve correr la auditoría de instrucciones de Claude Code.\n\nDónde mirar\nCLAUDE.md en la raíz.",
+    "prioridad": "Baja",
+    "estado": "Por hacer",
+    "informante": "lparedes",
+    "responsable": null,
+    "etiquetas": [
+      "claude-code",
+      "documentacion"
+    ],
+    "creadoEl": "2026-12-10T15:35:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 25,
+    "tipo": "Tarea",
+    "titulo": "ServicioPedidos.Crear supera las 30 líneas que permite la regla de backend",
+    "descripcion": "Qué pasa\nLa regla de backend fija métodos de 30 líneas como máximo y ella misma anota que ServicioPedidos.Crear no la cumple.\n\nQué se espera\nExtraer métodos privados que nombren cada paso (validar líneas, calcular totales, cobrar, armar el pedido) sin cambiar el comportamiento. Las pruebas actuales deben seguir pasando sin tocarlas.\n\nDónde mirar\nsrc/Deprati.Dominio/Pedidos.cs y .claude/rules/backend.md.",
+    "prioridad": "Media",
+    "estado": "Por hacer",
+    "informante": "mcedeno",
+    "responsable": null,
+    "etiquetas": [
+      "backend",
+      "refactor"
+    ],
+    "creadoEl": "2026-12-10T15:40:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 26,
+    "tipo": "Historia",
+    "titulo": "Marcar una sola notificación como leída",
+    "descripcion": "Como cliente quiero marcar como leída una notificación a la vez, para dejar pendientes las que todavía me interesan.\n\nHoy, al abrir Notificaciones, todas se marcan como leídas.\n\nCriterios de aceptación\n- Cada notificación nueva tiene una acción para marcarla como leída.\n- Abrir la página ya no marca todas.\n- Se conserva la acción de marcar todas.\n- El contador del menú baja de uno en uno.",
+    "prioridad": "Media",
+    "estado": "Por hacer",
+    "informante": "srivas",
+    "responsable": null,
+    "etiquetas": [
+      "notificaciones",
+      "frontend",
+      "backend"
+    ],
+    "creadoEl": "2026-12-10T15:45:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 27,
+    "tipo": "Historia",
+    "titulo": "Cancelar un pedido y devolver el saldo",
+    "descripcion": "Como cliente quiero cancelar un pedido recién hecho y recuperar mi saldo.\n\nHoy un pedido no se puede cancelar.\n\nPor definir antes de construir\n- Hasta cuándo se puede cancelar.\n- Qué pasa con los puntos y el saldo ganado por esa compra.\n- Si el cupón usado vuelve a quedar disponible.\n\nEste ticket necesita una especificación escrita y aprobada antes del primer cambio de código.",
+    "prioridad": "Alta",
+    "estado": "Por hacer",
+    "informante": "srivas",
+    "responsable": null,
+    "etiquetas": [
+      "pedidos",
+      "sdd"
+    ],
+    "creadoEl": "2026-12-10T15:50:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": []
+  },
+  {
+    "proyecto": "DEP",
+    "numero": 28,
+    "tipo": "Mejora",
+    "titulo": "La API no publica su descripción OpenAPI",
+    "descripcion": "Qué pasa\nLa API no expone un documento OpenAPI. Quien quiera integrarse tiene que leer Program.cs para conocer las rutas.\n\nQué se espera\nUn documento OpenAPI disponible en desarrollo, con nombre y resumen en español para cada ruta.\n\nDónde mirar\nsrc/Deprati.Api/Program.cs.",
+    "prioridad": "Baja",
+    "estado": "Por hacer",
+    "informante": "mcedeno",
+    "responsable": null,
+    "etiquetas": [
+      "backend",
+      "documentacion"
+    ],
+    "creadoEl": "2026-12-10T15:55:00Z",
+    "resueltoEl": null,
+    "resolucion": "",
+    "commit": "",
+    "comentarios": []
+  }
+]

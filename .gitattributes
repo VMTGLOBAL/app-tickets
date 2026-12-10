@@ -1,0 +1,2 @@
+# Los hooks se ejecutan con bash también en Windows: sus scripts conservan el fin de línea LF.
+*.sh text eol=lf

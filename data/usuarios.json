@@ -1,0 +1,44 @@
+[
+  {
+    "alias": "lparedes",
+    "nombre": "Lucía Paredes",
+    "correo": "lparedes@ejemplo.ec",
+    "tipo": "Persona",
+    "activo": true
+  },
+  {
+    "alias": "mcedeno",
+    "nombre": "Mateo Cedeño",
+    "correo": "mcedeno@ejemplo.ec",
+    "tipo": "Persona",
+    "activo": true
+  },
+  {
+    "alias": "vandrade",
+    "nombre": "Valeria Andrade",
+    "correo": "vandrade@ejemplo.ec",
+    "tipo": "Persona",
+    "activo": true
+  },
+  {
+    "alias": "dmontalvo",
+    "nombre": "Diego Montalvo",
+    "correo": "dmontalvo@ejemplo.ec",
+    "tipo": "Persona",
+    "activo": true
+  },
+  {
+    "alias": "srivas",
+    "nombre": "Sofía Rivas",
+    "correo": "srivas@ejemplo.ec",
+    "tipo": "Persona",
+    "activo": true
+  },
+  {
+    "alias": "claude",
+    "nombre": "Claude (integración)",
+    "correo": "",
+    "tipo": "Integracion",
+    "activo": true
+  }
+]
