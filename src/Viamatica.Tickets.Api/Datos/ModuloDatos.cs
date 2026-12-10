@@ -6,6 +6,7 @@ public static class ModuloDatos
     {
         servicios.AddDbContext<TicketsDbContext>(o => TicketsDbContext.Configurar(o, configuracion));
         servicios.AddScoped<Sembrador>();
+        servicios.AddScoped<SembradorTickets>();
         return servicios;
     }
 

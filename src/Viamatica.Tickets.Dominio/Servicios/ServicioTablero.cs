@@ -6,8 +6,9 @@ public class ServicioTablero(
     IRepositorioUsuarios usuarios)
 {
     /// <summary>Del filtro usa responsable, tipo, prioridad y etiqueta.</summary>
-    public async Task<TableroDto> ObtenerAsync(string clave, FiltroTickets filtro)
+    public async Task<TableroDto> ObtenerAsync(string clave, FiltroTickets filtro, Actor actor)
     {
+        filtro = filtro with { Responsable = actor.AliasDe(filtro.Responsable) };
         var proyecto = await proyectos.ProyectoAsync(clave);
         var criterios = (await Criterios.DesdeAsync(filtro, usuarios)) with { ProyectoId = proyecto.Id };
         var tickets = await consulta.ListarAsync(criterios);

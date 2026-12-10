@@ -12,6 +12,10 @@ public class Ticket
     public const int MaximoEtiqueta = 30;
     public const int MinimoNota = 10;
     public const int MaximoNota = 4000;
+
+    /// <summary>La vía de lo que carga el sembrador.</summary>
+    public const string ViaSemilla = "Semilla";
+
     private const string SinResponsable = "Sin responsable";
 
     private static readonly Regex FormatoCommit = new(@"^[0-9a-fA-F]{7,40}\z");
@@ -39,10 +43,12 @@ public class Ticket
 
     /// <summary>Regla R8. Los datos se validan antes de tomar el número del proyecto.</summary>
     public static Ticket Crear(
-        Proyecto proyecto, CrearTicketSolicitud datos, Usuario informante, int orden, DateTime fecha)
+        Proyecto proyecto, CrearTicketSolicitud datos, Usuario informante, int orden, DateTime fecha,
+        Usuario? responsable = null)
     {
         proyecto.AsegurarActivo();
         informante.ExigirActivo("El informante");
+        responsable?.ExigirActivo("El responsable");
         var titulo = ValidarTitulo(datos.Titulo);
         var descripcion = ValidarDescripcion(datos.Descripcion);
         var etiquetas = ValidarEtiquetas(datos.Etiquetas ?? []);
@@ -59,6 +65,7 @@ public class Ticket
             Prioridad = datos.Prioridad ?? Prioridad.Media,
             EstadoId = proyecto.EstadoInicial().Id,
             InformanteId = informante.Id,
+            ResponsableId = responsable?.Id,
             Orden = orden,
             CreadoEl = fecha,
             ActualizadoEl = fecha,
@@ -96,58 +103,58 @@ public class Ticket
         return ticket;
     }
 
-    public void CambiarTitulo(Proyecto proyecto, string titulo, int actorId, DateTime fecha)
+    public void CambiarTitulo(Proyecto proyecto, string titulo, Actor actor, DateTime fecha)
     {
         AsegurarEditable(proyecto);
         var nuevo = ValidarTitulo(titulo);
         if (nuevo == Titulo) return;
-        Registrar("Título", Titulo, nuevo, actorId, fecha);
+        Registrar("Título", Titulo, nuevo, actor, fecha);
         Titulo = nuevo;
     }
 
-    public void CambiarDescripcion(Proyecto proyecto, string descripcion, int actorId, DateTime fecha)
+    public void CambiarDescripcion(Proyecto proyecto, string descripcion, Actor actor, DateTime fecha)
     {
         AsegurarEditable(proyecto);
         var nueva = ValidarDescripcion(descripcion);
         if (nueva == Descripcion) return;
-        Registrar("Descripción", Descripcion, nueva, actorId, fecha);
+        Registrar("Descripción", Descripcion, nueva, actor, fecha);
         Descripcion = nueva;
     }
 
-    public void CambiarTipo(Proyecto proyecto, TipoTicket tipo, int actorId, DateTime fecha)
+    public void CambiarTipo(Proyecto proyecto, TipoTicket tipo, Actor actor, DateTime fecha)
     {
         AsegurarEditable(proyecto);
         if (tipo == Tipo) return;
-        Registrar("Tipo", Rotulos.De(Tipo), Rotulos.De(tipo), actorId, fecha);
+        Registrar("Tipo", Rotulos.De(Tipo), Rotulos.De(tipo), actor, fecha);
         Tipo = tipo;
     }
 
-    public void CambiarPrioridad(Proyecto proyecto, Prioridad prioridad, int actorId, DateTime fecha)
+    public void CambiarPrioridad(Proyecto proyecto, Prioridad prioridad, Actor actor, DateTime fecha)
     {
         AsegurarEditable(proyecto);
         if (prioridad == Prioridad) return;
-        Registrar("Prioridad", Rotulos.De(Prioridad), Rotulos.De(prioridad), actorId, fecha);
+        Registrar("Prioridad", Rotulos.De(Prioridad), Rotulos.De(prioridad), actor, fecha);
         Prioridad = prioridad;
     }
 
     /// <summary><paramref name="anterior"/> solo sirve para nombrar en el historial a quien deja el ticket.</summary>
-    public void Asignar(Proyecto proyecto, Usuario? nuevo, Usuario? anterior, int actorId, DateTime fecha)
+    public void Asignar(Proyecto proyecto, Usuario? nuevo, Usuario? anterior, Actor actor, DateTime fecha)
     {
         AsegurarEditable(proyecto);
         if (nuevo?.Id == ResponsableId) return;
         nuevo?.ExigirActivo("El responsable");
-        Registrar("Responsable", anterior?.Nombre ?? SinResponsable, nuevo?.Nombre ?? SinResponsable, actorId, fecha);
+        Registrar("Responsable", anterior?.Nombre ?? SinResponsable, nuevo?.Nombre ?? SinResponsable, actor, fecha);
         ResponsableId = nuevo?.Id;
     }
 
-    public void CambiarEtiquetas(Proyecto proyecto, IEnumerable<string> etiquetas, int actorId, DateTime fecha)
+    public void CambiarEtiquetas(Proyecto proyecto, IEnumerable<string> etiquetas, Actor actor, DateTime fecha)
     {
         AsegurarEditable(proyecto);
         var nuevas = ValidarEtiquetas(etiquetas);
         var actuales = Etiquetas.Select(e => e.Nombre).ToList();
         if (actuales.ToHashSet().SetEquals(nuevas)) return;
 
-        Registrar("Etiquetas", Unir(actuales), Unir(nuevas), actorId, fecha);
+        Registrar("Etiquetas", Unir(actuales), Unir(nuevas), actor, fecha);
         // Por diferencia: quitar y volver a poner la misma etiqueta rompería el seguimiento de EF.
         Etiquetas.RemoveAll(e => !nuevas.Contains(e.Nombre));
         Etiquetas.AddRange(nuevas.Except(actuales).Select(n => new EtiquetaTicket { TicketId = Id, Nombre = n }));
@@ -155,7 +162,7 @@ public class Ticket
 
     /// <summary>Reglas R11, R12, R13 y R18.</summary>
     public void CambiarEstado(
-        Proyecto proyecto, TransicionSolicitud solicitud, int orden, int actorId, DateTime fecha)
+        Proyecto proyecto, TransicionSolicitud solicitud, int orden, Actor actor, DateTime fecha)
     {
         proyecto.AsegurarActivo();
         var origen = proyecto.EstadoPorId(EstadoId);
@@ -163,20 +170,20 @@ public class Ticket
         ExigirTransicion(proyecto, origen, destino);
 
         if (origen.ExigeResolucionHacia(destino)) Resolver(solicitud.Resolucion, solicitud.Commit, fecha);
-        if (origen.ExigeMotivoHacia(destino)) Reabrir(solicitud.Motivo, actorId, fecha);
+        if (origen.ExigeMotivoHacia(destino)) Reabrir(solicitud.Motivo, actor, fecha);
 
-        Registrar("Estado", origen.Nombre, destino.Nombre, actorId, fecha);
+        Registrar("Estado", origen.Nombre, destino.Nombre, actor, fecha);
         EstadoId = destino.Id;
         Orden = orden;
     }
 
     /// <summary>Reglas R7 y R16. Un ticket resuelto sí admite comentarios (R14).</summary>
-    public void Comentar(Proyecto proyecto, string texto, Usuario autor, DateTime fecha)
+    public void Comentar(Proyecto proyecto, string texto, Usuario autor, string via, DateTime fecha)
     {
         proyecto.AsegurarActivo();
         autor.ExigirActivo("El autor del comentario");
         var limpio = Validar.Longitud(texto, 1, MaximoNota, "El comentario debe tener de 1 a 4.000 caracteres.");
-        AgregarComentario(limpio, autor.Id, fecha);
+        AgregarComentario(limpio, autor.Id, via, fecha);
     }
 
     private void AsegurarEditable(Proyecto proyecto)
@@ -230,31 +237,32 @@ public class Ticket
         }
     }
 
-    private void Reabrir(string? motivo, int actorId, DateTime fecha)
+    private void Reabrir(string? motivo, Actor actor, DateTime fecha)
     {
         var texto = ValidarNota(
             motivo,
             "Reabrir un ticket exige un motivo de al menos 10 caracteres.",
             "El motivo admite hasta 4.000 caracteres.");
 
-        AgregarComentario(texto, actorId, fecha);
+        AgregarComentario(texto, actor.UsuarioId, actor.Via, fecha);
         Resolucion = "";
         CommitSolucion = "";
         ResueltoEl = null;
     }
 
-    private void AgregarComentario(string texto, int autorId, DateTime fecha)
+    private void AgregarComentario(string texto, int autorId, string via, DateTime fecha)
     {
-        Comentarios.Add(new Comentario { TicketId = Id, AutorId = autorId, Texto = texto, Fecha = fecha });
+        Comentarios.Add(new Comentario { TicketId = Id, AutorId = autorId, Via = via, Texto = texto, Fecha = fecha });
         ActualizadoEl = fecha;
     }
 
-    private void Registrar(string campo, string anterior, string nuevo, int actorId, DateTime fecha)
+    private void Registrar(string campo, string anterior, string nuevo, Actor actor, DateTime fecha)
     {
         Historial.Add(new CambioTicket
         {
             TicketId = Id,
-            AutorId = actorId,
+            AutorId = actor.UsuarioId,
+            Via = actor.Via,
             Fecha = fecha,
             Campo = campo,
             ValorAnterior = anterior,

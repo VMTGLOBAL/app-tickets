@@ -23,6 +23,10 @@ internal static class Busquedas
         await usuarios.BuscarPorAliasAsync(alias.Trim().ToLowerInvariant())
         ?? throw new NoEncontrado($"No existe el usuario «{alias}».");
 
+    public static async Task<Usuario> UsuarioParaEditarAsync(this IRepositorioUsuarios usuarios, string alias) =>
+        await usuarios.BuscarParaEditarAsync(alias.Trim().ToLowerInvariant())
+        ?? throw new NoEncontrado($"No existe el usuario «{alias}».");
+
     public static async Task<Usuario> UsuarioAsync(this IRepositorioUsuarios usuarios, int id) =>
         await usuarios.BuscarPorIdAsync(id) ?? throw new NoEncontrado("No existe ese usuario.");
 

@@ -38,18 +38,18 @@ Una solicitud que no se puede leer responde 400: JSON mal formado, un campo obli
 | Método y ruta | Qué hace |
 |---|---|
 | `POST /acceso/ingresar` | Cuerpo: `alias`, `clave`. Devuelve `token`, `expiraEl` y `usuario` (`alias`, `nombre`, `esAdministrador`). Sin token. |
-| `POST /acceso/salir` | Revoca el token de sesión con el que se llama. Responde 204. |
+| `POST /acceso/salir` | Revoca el token de sesión con el que se llama. Responde 204; con un token personal, 400. |
 | `GET /yo` | Devuelve el usuario dueño del token: `alias`, `nombre`, `correo`, `esAdministrador`. |
 | `PUT /yo/clave` | Cambia la propia clave. Cuerpo: `claveActual`, `claveNueva`. Responde 204. |
 | `GET /yo/tickets` | «Mis tickets»: los asignados a quien llama que no están en categoría Hecho, en el orden de la regla R27. Lista de tickets resumidos. |
 | `GET /yo/tokens` | Lista los tokens personales vigentes de quien llama: `id`, `nombre`, `prefijo`, `creadoEl`, `ultimoUsoEl`. |
-| `POST /yo/tokens` | Crea un token personal. Cuerpo: `nombre`. Devuelve 201 con `id`, `nombre`, `prefijo` y el `token` en claro, una sola vez. |
+| `POST /yo/tokens` | Crea un token personal; solo con un token de sesión (con uno personal, 400). Cuerpo: `nombre`. Devuelve 201 con `id`, `nombre`, `prefijo` y el `token` en claro, una sola vez. |
 | `DELETE /yo/tokens/{id}` | Revoca un token personal propio. Responde 204. |
 
 ### Usuarios
 | Método y ruta | Qué hace |
 |---|---|
-| `GET /usuarios` | Lista los usuarios activos: `alias`, `nombre`, `correo`, `esAdministrador`. |
+| `GET /usuarios` | Lista los usuarios activos: `alias`, `nombre`, `correo`, `esAdministrador`. Con `?inactivos=true`, solo para administradores, incluye los inactivos y agrega `activo`. |
 | `POST /usuarios` | Administrador. Crea un usuario. Cuerpo: `alias`, `nombre`, `correo`, `claveInicial`, `esAdministrador`. Devuelve 201. |
 | `PUT /usuarios/{alias}/clave` | Administrador. Restablece la clave. Cuerpo: `claveNueva`. Revoca los tokens de sesión de ese usuario. Responde 204. |
 | `PUT /usuarios/{alias}/activo` | Administrador. Activa o desactiva. Cuerpo: `activo`. Desactivar revoca todos sus tokens. Responde 204. |

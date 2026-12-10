@@ -4,7 +4,20 @@ public class ServicioTransicionesPruebas
 {
     private readonly Escenario _escenario = new();
     private ServicioTransiciones Servicio => _escenario.ServicioTransiciones;
-    private int Actor => _escenario.Persona.Id;
+    private Actor Actor => _escenario.ActorPersona;
+
+    [Fact]
+    public async Task R24_el_historial_guarda_quien_movio_el_ticket_y_por_que_via()
+    {
+        var ticket = _escenario.NuevoTicket();
+        var agente = Escenario.ActorDe(_escenario.Persona, "MCP en Claude Code");
+
+        var detalle = await Servicio.EjecutarAsync(
+            ticket.Clave, new TransicionSolicitud("En curso"), agente, Escenario.Fecha);
+
+        var cambio = Assert.Single(detalle.Historial);
+        Assert.Equal(("mcedeno", "MCP en Claude Code"), (cambio.Autor.Alias, cambio.Via));
+    }
 
     [Fact]
     public async Task Mover_un_ticket_que_cambio_entretanto_no_se_reintenta()

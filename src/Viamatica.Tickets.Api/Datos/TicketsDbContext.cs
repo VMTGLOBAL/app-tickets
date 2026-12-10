@@ -20,6 +20,7 @@ public class TicketsDbContext(DbContextOptions<TicketsDbContext> options) : DbCo
         "Las tablas de tickets no existen y este usuario no puede crearlas. Pide a quien facilita que arranque la API primero.";
 
     public DbSet<Usuario> Usuarios => Set<Usuario>();
+    public DbSet<TokenAcceso> Tokens => Set<TokenAcceso>();
     public DbSet<Proyecto> Proyectos => Set<Proyecto>();
     public DbSet<Estado> Estados => Set<Estado>();
     public DbSet<Transicion> Transiciones => Set<Transicion>();
@@ -74,6 +75,7 @@ public class TicketsDbContext(DbContextOptions<TicketsDbContext> options) : DbCo
     protected override void OnModelCreating(ModelBuilder modelo)
     {
         ConfigurarUsuarios(modelo.Entity<Usuario>());
+        ConfigurarTokens(modelo.Entity<TokenAcceso>());
         ConfigurarProyectos(modelo.Entity<Proyecto>());
         ConfigurarEstados(modelo.Entity<Estado>());
         ConfigurarTransiciones(modelo.Entity<Transicion>());
@@ -92,7 +94,7 @@ public class TicketsDbContext(DbContextOptions<TicketsDbContext> options) : DbCo
             new DbContextOptionsBuilder<TicketsDbContext>(opciones).UseLoggerFactory(NullLoggerFactory.Instance).Options);
 
         IQueryable<object>[] consultas =
-            [sonda.Usuarios, sonda.Proyectos, sonda.Estados, sonda.Transiciones,
+            [sonda.Usuarios, sonda.Tokens, sonda.Proyectos, sonda.Estados, sonda.Transiciones,
                 sonda.Tickets, sonda.Comentarios, sonda.Historial, sonda.Etiquetas];
         var faltantes = new HashSet<string>();
 
@@ -133,7 +135,19 @@ public class TicketsDbContext(DbContextOptions<TicketsDbContext> options) : DbCo
         usuario.Property(u => u.Alias).HasMaxLength(50);
         usuario.Property(u => u.Nombre).HasMaxLength(100);
         usuario.Property(u => u.Correo).HasMaxLength(200);
+        usuario.Property(u => u.HashClave).HasMaxLength(200);
         usuario.HasIndex(u => u.Alias).IsUnique();
+    }
+
+    private static void ConfigurarTokens(EntityTypeBuilder<TokenAcceso> token)
+    {
+        token.ToTable("tk_tokens");
+        token.Property(t => t.Nombre).HasMaxLength(TokenAcceso.MaximoNombre);
+        token.Property(t => t.Hash).HasMaxLength(64);
+        token.Property(t => t.Prefijo).HasMaxLength(8);
+        token.HasIndex(t => t.Hash).IsUnique();
+        token.HasIndex(t => t.UsuarioId);
+        token.HasOne<Usuario>().WithMany().HasForeignKey(t => t.UsuarioId).OnDelete(DeleteBehavior.Cascade);
     }
 
     private static void ConfigurarProyectos(EntityTypeBuilder<Proyecto> proyecto)
@@ -192,6 +206,7 @@ public class TicketsDbContext(DbContextOptions<TicketsDbContext> options) : DbCo
     {
         comentario.ToTable("tk_comentarios");
         comentario.Property(c => c.Texto).HasMaxLength(Ticket.MaximoNota);
+        comentario.Property(c => c.Via).HasMaxLength(TokenAcceso.MaximoNombre);
         comentario.HasOne<Usuario>().WithMany().HasForeignKey(c => c.AutorId).OnDelete(DeleteBehavior.Restrict);
     }
 
@@ -199,6 +214,7 @@ public class TicketsDbContext(DbContextOptions<TicketsDbContext> options) : DbCo
     {
         cambio.ToTable("tk_historial");
         cambio.Property(c => c.Campo).HasMaxLength(30);
+        cambio.Property(c => c.Via).HasMaxLength(TokenAcceso.MaximoNombre);
         cambio.HasOne<Usuario>().WithMany().HasForeignKey(c => c.AutorId).OnDelete(DeleteBehavior.Restrict);
     }
 

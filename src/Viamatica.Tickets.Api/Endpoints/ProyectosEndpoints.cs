@@ -23,10 +23,9 @@ public static class ProyectosEndpoints
             .WithSummary("Lista los proyectos con el conteo de tickets por categoría de estado.");
 
         proyectos.MapPost("/", async (
-                CrearProyectoSolicitud datos, HttpRequest http, ResolvedorActor actor, ServicioProyectos servicio) =>
+                CrearProyectoSolicitud datos, HttpContext http, ServicioProyectos servicio) =>
             {
-                await actor.ResolverAsync(http);
-                var creado = await servicio.CrearAsync(datos);
+                var creado = await servicio.CrearAsync(datos, http.Actor());
                 return TypedResults.Created($"/api/proyectos/{creado.Clave}", creado);
             })
             .WithName("CrearProyecto")
@@ -36,12 +35,9 @@ public static class ProyectosEndpoints
             .WithName("VerProyecto")
             .WithSummary("Devuelve el proyecto.");
 
-        proyectos.MapPost("/{clave}/archivar", async (
-                string clave, HttpRequest http, ResolvedorActor actor, ServicioProyectos servicio) =>
-            {
-                await actor.ResolverAsync(http);
-                return await servicio.ArchivarAsync(clave);
-            })
+        proyectos.MapPost("/{clave}/archivar", (
+                string clave, HttpContext http, ServicioProyectos servicio) =>
+                servicio.ArchivarAsync(clave, http.Actor()))
             .WithName("ArchivarProyecto")
             .WithSummary("Archiva el proyecto: queda solo para consulta.");
 
@@ -52,54 +48,39 @@ public static class ProyectosEndpoints
 
     private static void MapEstados(RouteGroupBuilder proyectos)
     {
-        proyectos.MapPost("/{clave}/estados", async (
-                string clave, AgregarEstadoSolicitud datos, HttpRequest http,
-                ResolvedorActor actor, ServicioFlujo servicio) =>
-            {
-                await actor.ResolverAsync(http);
-                return await servicio.AgregarEstadoAsync(clave, datos);
-            })
+        proyectos.MapPost("/{clave}/estados", (
+                string clave, AgregarEstadoSolicitud datos, HttpContext http,
+                ServicioFlujo servicio) =>
+                servicio.AgregarEstadoAsync(clave, datos, http.Actor()))
             .WithName("AgregarEstado")
             .WithSummary("Agrega un estado al final del flujo.");
 
-        proyectos.MapPut("/{clave}/estados/{estadoId:int}", async (
-                string clave, int estadoId, ActualizarEstadoSolicitud datos, HttpRequest http,
-                ResolvedorActor actor, ServicioFlujo servicio) =>
-            {
-                await actor.ResolverAsync(http);
-                return await servicio.ActualizarEstadoAsync(clave, estadoId, datos);
-            })
+        proyectos.MapPut("/{clave}/estados/{estadoId:int}", (
+                string clave, int estadoId, ActualizarEstadoSolicitud datos, HttpContext http,
+                ServicioFlujo servicio) =>
+                servicio.ActualizarEstadoAsync(clave, estadoId, datos, http.Actor()))
             .WithName("ActualizarEstado")
             .WithSummary("Renombra un estado, cambia su categoría o lo reordena.");
 
-        proyectos.MapDelete("/{clave}/estados/{estadoId:int}", async (
-                string clave, int estadoId, HttpRequest http, ResolvedorActor actor, ServicioFlujo servicio) =>
-            {
-                await actor.ResolverAsync(http);
-                return await servicio.EliminarEstadoAsync(clave, estadoId);
-            })
+        proyectos.MapDelete("/{clave}/estados/{estadoId:int}", (
+                string clave, int estadoId, HttpContext http, ServicioFlujo servicio) =>
+                servicio.EliminarEstadoAsync(clave, estadoId, http.Actor()))
             .WithName("EliminarEstado")
             .WithSummary("Elimina un estado sin tickets, junto con sus transiciones.");
     }
 
     private static void MapTransiciones(RouteGroupBuilder proyectos)
     {
-        proyectos.MapPost("/{clave}/transiciones", async (
-                string clave, AgregarTransicionSolicitud datos, HttpRequest http,
-                ResolvedorActor actor, ServicioFlujo servicio) =>
-            {
-                await actor.ResolverAsync(http);
-                return await servicio.AgregarTransicionAsync(clave, datos);
-            })
+        proyectos.MapPost("/{clave}/transiciones", (
+                string clave, AgregarTransicionSolicitud datos, HttpContext http,
+                ServicioFlujo servicio) =>
+                servicio.AgregarTransicionAsync(clave, datos, http.Actor()))
             .WithName("AgregarTransicion")
             .WithSummary("Agrega una transición entre dos estados, por sus nombres.");
 
-        proyectos.MapDelete("/{clave}/transiciones/{transicionId:int}", async (
-                string clave, int transicionId, HttpRequest http, ResolvedorActor actor, ServicioFlujo servicio) =>
-            {
-                await actor.ResolverAsync(http);
-                return await servicio.EliminarTransicionAsync(clave, transicionId);
-            })
+        proyectos.MapDelete("/{clave}/transiciones/{transicionId:int}", (
+                string clave, int transicionId, HttpContext http, ServicioFlujo servicio) =>
+                servicio.EliminarTransicionAsync(clave, transicionId, http.Actor()))
             .WithName("EliminarTransicion")
             .WithSummary("Elimina una transición.");
     }
@@ -108,9 +89,10 @@ public static class ProyectosEndpoints
     {
         proyectos.MapGet("/{clave}/tablero", (
                 string clave, string? responsable, TipoTicket? tipo, Prioridad? prioridad, string? etiqueta,
-                ServicioTablero servicio) =>
+                HttpContext http, ServicioTablero servicio) =>
                 servicio.ObtenerAsync(clave, new FiltroTickets(
-                    Responsable: responsable, Tipo: tipo, Prioridad: prioridad, Etiqueta: etiqueta)))
+                    Responsable: responsable, Tipo: tipo, Prioridad: prioridad, Etiqueta: etiqueta),
+                    http.Actor()))
             .WithName("VerTablero")
             .WithSummary("Columnas del tablero en orden, cada una con sus tickets.");
     }

@@ -151,7 +151,7 @@ Cada regla tiene un número para citarla en las pruebas y en los tickets.
 - R20. Se ingresa con alias y clave. Si el alias no existe, la clave no coincide, el usuario está inactivo o no tiene clave, la respuesta es la misma: «Alias o clave incorrectos.»
 - R21. Una clave tiene al menos 8 caracteres. Se guarda solo su hash, con sal propia de cada usuario.
 - R22. Ingresar crea un token de sesión que vence a las 12 horas. Salir lo revoca.
-- R23. Un usuario crea tokens personales con un nombre de 3 a 40 caracteres, hasta 5 activos. El token en claro se muestra una sola vez, al crearlo. Su dueño puede revocarlo cuando quiera.
+- R23. Un usuario crea tokens personales con un nombre de 3 a 40 caracteres, hasta 5 activos. El token en claro se muestra una sola vez, al crearlo. Su dueño puede revocarlo cuando quiera. Solo se crean con una sesión abierta (un token personal no crea otros) y no pueden llamarse «Sesión web» ni «Semilla», para que la vía no engañe.
 - R24. Lo que se hace con un token queda a nombre de su dueño, y el nombre del token queda como vía en el historial y en los comentarios.
 - R25. Cambiar la propia clave exige la clave actual y revoca los demás tokens de sesión del usuario. Los tokens personales siguen vigentes.
 - R26. Solo un administrador crea usuarios, restablece claves, activa o desactiva usuarios, crea o archiva proyectos y edita el flujo. Desactivar un usuario revoca todos sus tokens. Un administrador no puede desactivarse a sí mismo.

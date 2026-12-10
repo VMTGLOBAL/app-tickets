@@ -7,7 +7,7 @@ public class TicketPruebas
 
     private readonly Escenario _escenario = new();
     private Proyecto Proyecto => _escenario.Proyecto;
-    private int Actor => _escenario.Persona.Id;
+    private Actor Actor => _escenario.ActorPersona;
 
     private Ticket Crear(CrearTicketSolicitud datos, Usuario? informante = null) =>
         Ticket.Crear(Proyecto, datos, informante ?? _escenario.Lider, 1, Escenario.Fecha);
@@ -32,7 +32,7 @@ public class TicketPruebas
             () => ticket.Asignar(Proyecto, _escenario.Persona, null, Actor, Despues),
             () => ticket.CambiarEtiquetas(Proyecto, ["api"], Actor, Despues),
             () => Mover(ticket, "En curso"),
-            () => ticket.Comentar(Proyecto, "Un comentario", _escenario.Persona, Despues),
+            () => ticket.Comentar(Proyecto, "Un comentario", _escenario.Persona, "Sesión web", Despues),
         ];
 
         Assert.All(escrituras, escritura => Assert.Equal(
@@ -122,13 +122,13 @@ public class TicketPruebas
     // R10
 
     [Fact]
-    public void R10_una_integracion_puede_ser_responsable()
+    public void R10_un_administrador_puede_ser_responsable()
     {
         var ticket = _escenario.NuevoTicket();
 
-        ticket.Asignar(Proyecto, _escenario.Integracion, null, Actor, Despues);
+        ticket.Asignar(Proyecto, _escenario.Administrador, null, Actor, Despues);
 
-        Assert.Equal(_escenario.Integracion.Id, ticket.ResponsableId);
+        Assert.Equal(_escenario.Administrador.Id, ticket.ResponsableId);
     }
 
     [Fact]
@@ -235,7 +235,7 @@ public class TicketPruebas
         Mover(ticket, "Por hacer", motivo: "El total sigue saliendo mal.");
 
         var comentario = Assert.Single(ticket.Comentarios);
-        Assert.Equal(("El total sigue saliendo mal.", Actor), (comentario.Texto, comentario.AutorId));
+        Assert.Equal(("El total sigue saliendo mal.", Actor.UsuarioId), (comentario.Texto, comentario.AutorId));
         Assert.Equal(("", "", (DateTime?)null), (ticket.Resolucion, ticket.CommitSolucion, ticket.ResueltoEl));
     }
 
@@ -294,7 +294,7 @@ public class TicketPruebas
     {
         var ticket = _escenario.TicketEn("Hecho");
 
-        ticket.Comentar(Proyecto, "Verificado en producción.", _escenario.Persona, Despues);
+        ticket.Comentar(Proyecto, "Verificado en producción.", _escenario.Persona, "Sesión web", Despues);
 
         Assert.Single(ticket.Comentarios);
     }
@@ -340,7 +340,7 @@ public class TicketPruebas
     {
         var ticket = _escenario.NuevoTicket();
 
-        ticket.Comentar(Proyecto, new string('a', largo), _escenario.Persona, Despues);
+        ticket.Comentar(Proyecto, new string('a', largo), _escenario.Persona, "Sesión web", Despues);
 
         Assert.Equal(largo, Assert.Single(ticket.Comentarios).Texto.Length);
         Assert.Equal(Despues, ticket.ActualizadoEl);
@@ -354,7 +354,7 @@ public class TicketPruebas
         var ticket = _escenario.NuevoTicket();
 
         var error = Assert.Throws<ErrorDominio>(
-            () => ticket.Comentar(Proyecto, new string('a', largo), _escenario.Persona, Despues));
+            () => ticket.Comentar(Proyecto, new string('a', largo), _escenario.Persona, "Sesión web", Despues));
 
         Assert.Equal("El comentario debe tener de 1 a 4.000 caracteres.", error.Message);
     }
@@ -365,7 +365,7 @@ public class TicketPruebas
         var ticket = _escenario.NuevoTicket();
 
         var error = Assert.Throws<ErrorDominio>(
-            () => ticket.Comentar(Proyecto, "Hola", _escenario.Inactivo, Despues));
+            () => ticket.Comentar(Proyecto, "Hola", _escenario.Inactivo, "Sesión web", Despues));
 
         Assert.Equal(
             "El autor del comentario debe ser un usuario activo: «exsocio» está inactivo.", error.Message);
@@ -397,7 +397,7 @@ public class TicketPruebas
                 ("Estado", "Por hacer", "En curso"),
             ],
             ticket.Historial.Select(c => (c.Campo, c.ValorAnterior, c.ValorNuevo)));
-        Assert.All(ticket.Historial, c => Assert.Equal((Actor, Despues), (c.AutorId, c.Fecha)));
+        Assert.All(ticket.Historial, c => Assert.Equal((Actor.UsuarioId, Despues), (c.AutorId, c.Fecha)));
         Assert.Equal(Despues, ticket.ActualizadoEl);
     }
 
