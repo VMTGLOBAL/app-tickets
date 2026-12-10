@@ -1,0 +1,55 @@
+:root {
+    --navy: #1F3864;
+    --azul: #2F5496;
+    --cian: #3EBDF0;
+    --cian-oscuro: #0C8ECB;
+    --gris: #F1F5FA;
+    --tarjeta: #FAFCFE;
+    --borde: #E3EAF3;
+    --texto: #262626;
+    --texto-suave: #5A6472;
+    --blanco: #FFFFFF;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    color: var(--texto);
+    background: var(--blanco);
+    font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+    color: var(--navy);
+    font-family: Cambria, Caladea, Georgia, serif;
+}
+
+a {
+    color: var(--azul);
+}
+
+:focus-visible {
+    outline: 3px solid var(--cian-oscuro);
+    outline-offset: 2px;
+}
+
+.cabecera {
+    padding: 0.75rem 1rem;
+    background: var(--navy);
+}
+
+.cabecera a {
+    color: var(--blanco);
+    font-family: Cambria, Caladea, Georgia, serif;
+    font-size: 1.25rem;
+    text-decoration: none;
+}
+
+.contenido {
+    padding: 1rem;
+}

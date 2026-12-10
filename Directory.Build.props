@@ -1,0 +1,11 @@
+<Project>
+
+  <!-- Solo los proyectos de la aplicación: el hook .claude/hooks/Guardia queda fuera. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('Viamatica.'))">
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+</Project>
