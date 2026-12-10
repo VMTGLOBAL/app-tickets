@@ -31,7 +31,8 @@
       "PowerShell(git reset --hard *)",
       "PowerShell(dotnet ef database drop *)",
       "Read(**/.env)",
-      "Read(**/secrets.json)"
+      "Read(**/secrets.json)",
+      "Read(**/data/privado/**)"
     ]
   },
   "hooks": {

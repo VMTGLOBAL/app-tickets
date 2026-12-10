@@ -3,7 +3,7 @@
 Guía para Claude Code en este repositorio.
 
 ## Qué es
-VIAMATICA Tickets: gestor de tickets inspirado en Jira, en .NET 10 (`Viamatica.Tickets.slnx`). Monorepositorio con API y web. No hay inicio de sesión: la web elige con qué usuario actuar y las integraciones se identifican con una clave de API. No envía correos ni adjunta archivos.
+VIAMATICA Tickets: gestor de tickets inspirado en Jira, en .NET 10 (`Viamatica.Tickets.slnx`). Monorepositorio con API y web. Cada persona ingresa con su alias y su clave; las integraciones usan un token personal de una persona. Hay dos niveles: miembro y administrador. No envía correos ni adjunta archivos.
 
 La aplicación es genérica. Ningún nombre de cliente va en el código; los proyectos y tickets de ejemplo viven solo en `data/`.
 
@@ -16,7 +16,8 @@ dotnet test --filter "FullyQualifiedName~TicketPruebas"   # una clase o prueba
 ```
 Otro puerto: `-- --urls http://localhost:5181` en la API y `-- --Api:UrlBase http://localhost:5181` en la Web.
 Resembrar SQLite: detén la API y borra `src/Viamatica.Tickets.Api/tickets.db`.
-PostgreSQL y SQL Server: la cadena de conexión (con su contraseña) y las claves de API van en user-secrets (`dotnet user-secrets set ... --project src/Viamatica.Tickets.Api`), nunca en `appsettings.json`. Detalle en el README.
+PostgreSQL y SQL Server: la cadena de conexión (con su contraseña) va en user-secrets (`dotnet user-secrets set ... --project src/Viamatica.Tickets.Api`), nunca en `appsettings.json`. Detalle en el README.
+Para ingresar hace falta `data/privado/`: cópiala de `data/privado.ejemplo/`. No la leas, copies ni muestres.
 
 ## Mapa
 - `src/Viamatica.Tickets.Dominio`: entidades, reglas de negocio, puertos, servicios de caso de uso y DTO compartidos (`Contratos.cs`).
