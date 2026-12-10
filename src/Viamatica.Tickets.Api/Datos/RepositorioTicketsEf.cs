@@ -50,7 +50,19 @@ public class RepositorioTicketsEf(TicketsDbContext db) : IConsultaTickets, IRepo
         }
     }
 
-    public Task GuardarAsync(Ticket ticket) => db.SaveChangesAsync();
+    public async Task GuardarAsync(Ticket ticket)
+    {
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Sin lo que quedó pendiente, quien reintente vuelve a leer el ticket tal como está.
+            db.ChangeTracker.Clear();
+            throw new ConflictoDeEdicion(ticket.Clave);
+        }
+    }
 
     public async Task<int> SiguienteOrdenAsync(int estadoId) =>
         (await db.Tickets.Where(t => t.EstadoId == estadoId).MaxAsync(t => (int?)t.Orden) ?? 0) + 1;

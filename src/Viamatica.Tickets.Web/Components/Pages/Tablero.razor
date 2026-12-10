@@ -24,7 +24,8 @@
                 {
                     <TarjetaTicket @key="ticket.Clave" Ticket="ticket" Deshabilitado="!PuedeEscribir"
                                    MenuAbierto="menuDe == ticket.Clave" Transiciones="opciones"
-                                   AlArrastrar="t => arrastrado = t" AlAlternarMenu="AlternarMenuAsync"
+                                   AlArrastrar="t => arrastrado = t" AlTerminarArrastre="() => arrastrado = null"
+                                   AlAlternarMenu="AlternarMenuAsync"
                                    AlElegir="t => ElegirAsync(ticket.Clave, t)" />
                 }
             </section>

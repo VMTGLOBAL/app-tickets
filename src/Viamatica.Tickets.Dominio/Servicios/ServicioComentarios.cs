@@ -5,7 +5,25 @@ public class ServicioComentarios(
     IConsultaProyectos proyectos,
     IRepositorioUsuarios usuarios)
 {
+    private const int IntentosDeGuardado = 10;
+
     public async Task<TicketDetalle> ComentarAsync(
+        string clave, ComentarioSolicitud solicitud, int actorId, DateTime fecha)
+    {
+        // Un comentario solo añade: si el ticket cambió entretanto, se vuelve a leer y se guarda.
+        for (var intento = 1; ; intento++)
+        {
+            try
+            {
+                return await IntentarComentarAsync(clave, solicitud, actorId, fecha);
+            }
+            catch (ConflictoDeEdicion) when (intento < IntentosDeGuardado)
+            {
+            }
+        }
+    }
+
+    private async Task<TicketDetalle> IntentarComentarAsync(
         string clave, ComentarioSolicitud solicitud, int actorId, DateTime fecha)
     {
         var ticket = await repositorio.TicketParaEditarAsync(clave);

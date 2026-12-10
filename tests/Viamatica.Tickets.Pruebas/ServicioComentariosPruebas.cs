@@ -19,6 +19,34 @@ public class ServicioComentariosPruebas
     }
 
     [Fact]
+    public async Task Comentar_un_ticket_que_cambio_entretanto_lo_vuelve_a_leer_y_guarda_una_sola_vez()
+    {
+        var ticket = _escenario.NuevoTicket();
+        _escenario.Tickets.ConflictosAlGuardar = 2;
+
+        var detalle = await Servicio.ComentarAsync(
+            ticket.Clave, new ComentarioSolicitud("Lo reviso hoy."), _escenario.Persona.Id, Escenario.Fecha);
+
+        Assert.Single(detalle.Comentarios);
+        Assert.Equal(1, _escenario.Tickets.Guardados);
+    }
+
+    [Fact]
+    public async Task Comentar_un_ticket_que_no_deja_de_cambiar_avisa_que_cambio()
+    {
+        var ticket = _escenario.NuevoTicket();
+        _escenario.Tickets.ConflictosAlGuardar = 10;
+
+        var error = await Assert.ThrowsAsync<ConflictoDeEdicion>(() => Servicio.ComentarAsync(
+            ticket.Clave, new ComentarioSolicitud("Hola"), _escenario.Persona.Id, Escenario.Fecha));
+
+        Assert.Equal(
+            $"El ticket {ticket.Clave} cambió mientras se guardaba. Vuelve a cargarlo e inténtalo de nuevo.",
+            error.Message);
+        Assert.Equal(0, _escenario.Tickets.Guardados);
+    }
+
+    [Fact]
     public async Task Comentar_un_ticket_inexistente_no_se_encuentra()
     {
         var error = await Assert.ThrowsAsync<NoEncontrado>(() => Servicio.ComentarAsync(

@@ -7,6 +7,21 @@ public class ServicioTransicionesPruebas
     private int Actor => _escenario.Persona.Id;
 
     [Fact]
+    public async Task Mover_un_ticket_que_cambio_entretanto_no_se_reintenta()
+    {
+        var ticket = _escenario.NuevoTicket();
+        _escenario.Tickets.ConflictosAlGuardar = 1;
+
+        var error = await Assert.ThrowsAsync<ConflictoDeEdicion>(() => Servicio.EjecutarAsync(
+            ticket.Clave, new TransicionSolicitud("En curso"), Actor, Escenario.Fecha));
+
+        Assert.Equal(
+            $"El ticket {ticket.Clave} cambió mientras se guardaba. Vuelve a cargarlo e inténtalo de nuevo.",
+            error.Message);
+        Assert.Equal(0, _escenario.Tickets.Guardados);
+    }
+
+    [Fact]
     public async Task Las_disponibles_dicen_que_hay_que_pedir()
     {
         var enCurso = _escenario.TicketEn("En curso");

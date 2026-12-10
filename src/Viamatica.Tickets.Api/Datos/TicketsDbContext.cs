@@ -176,6 +176,8 @@ public class TicketsDbContext(DbContextOptions<TicketsDbContext> options) : DbCo
         ticket.Property(t => t.Descripcion).HasMaxLength(Ticket.MaximoDescripcion);
         ticket.Property(t => t.Resolucion).HasMaxLength(Ticket.MaximoNota);
         ticket.Property(t => t.CommitSolucion).HasMaxLength(40);
+        // Todo cambio mueve esta fecha: si dos escrituras parten del mismo ticket, solo entra la primera.
+        ticket.Property(t => t.ActualizadoEl).IsConcurrencyToken();
         ticket.HasIndex(t => t.Clave).IsUnique();
         ticket.HasOne<Proyecto>().WithMany().HasForeignKey(t => t.ProyectoId).OnDelete(DeleteBehavior.Restrict);
         ticket.HasOne<Estado>().WithMany().HasForeignKey(t => t.EstadoId).OnDelete(DeleteBehavior.Restrict);

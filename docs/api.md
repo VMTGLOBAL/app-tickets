@@ -33,6 +33,8 @@ dotnet user-secrets set "Integraciones:Claves:claude" "<clave larga y aleatoria>
 
 El mensaje va en español y se puede mostrar tal cual a una persona o devolver tal cual a un agente.
 
+Si dos escrituras cambian el mismo ticket a la vez, entra la primera y la segunda responde 400 con el aviso de que el ticket cambió. Los comentarios simultáneos entran todos.
+
 Una solicitud que no se puede leer responde 400: JSON mal formado, un campo obligatorio ausente, o un valor de enumeración que no existe (las enumeraciones no se aceptan como número). Todos los campos del cuerpo son obligatorios salvo los que la tabla de rutas marca como opcionales; un campo obligatorio que admite `null` se envía como `null`.
 
 ## 3. Rutas

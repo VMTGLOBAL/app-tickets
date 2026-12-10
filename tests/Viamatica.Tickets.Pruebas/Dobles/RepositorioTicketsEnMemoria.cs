@@ -3,6 +3,7 @@ namespace Viamatica.Tickets.Pruebas.Dobles;
 public class RepositorioTicketsEnMemoria : IConsultaTickets, IRepositorioTickets
 {
     private int _ultimoId;
+    private int _comentariosLeidos;
 
     public List<Ticket> Tickets { get; } = [];
 
@@ -11,7 +12,15 @@ public class RepositorioTicketsEnMemoria : IConsultaTickets, IRepositorioTickets
 
     public Task<Ticket?> LeerPorClaveAsync(string clave, bool conDetalle) => PorClaveAsync(clave);
 
-    public Task<Ticket?> BuscarParaEditarAsync(string clave) => PorClaveAsync(clave);
+    public async Task<Ticket?> BuscarParaEditarAsync(string clave)
+    {
+        var ticket = await PorClaveAsync(clave);
+        _comentariosLeidos = ticket?.Comentarios.Count ?? 0;
+        return ticket;
+    }
+
+    /// <summary>Cuántas veces seguidas dirá que el ticket cambió antes de guardar.</summary>
+    public int ConflictosAlGuardar { get; set; }
 
     /// <summary>Cuántas veces seguidas dirá que otro tomó el número.</summary>
     public int ConflictosPendientes { get; set; }
@@ -31,6 +40,14 @@ public class RepositorioTicketsEnMemoria : IConsultaTickets, IRepositorioTickets
 
     public Task GuardarAsync(Ticket ticket)
     {
+        if (ConflictosAlGuardar > 0)
+        {
+            ConflictosAlGuardar--;
+            // Como la transacción: lo que no se guardó se descarta.
+            ticket.Comentarios.RemoveRange(_comentariosLeidos, ticket.Comentarios.Count - _comentariosLeidos);
+            throw new ConflictoDeEdicion(ticket.Clave);
+        }
+
         Guardados++;
         return Task.CompletedTask;
     }

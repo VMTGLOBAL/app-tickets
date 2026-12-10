@@ -180,6 +180,8 @@ Las lecturas y las escrituras van en puertos separados para que cada servicio de
 
 Dos escrituras simultáneas no pueden tomar el mismo número de ticket: `IRepositorioTickets.AgregarAsync` lanza `ConflictoDeNumero` y `ServicioTickets` reintenta con el siguiente.
 
+Dos escrituras simultáneas sobre un mismo ticket tampoco entran las dos: `ActualizadoEl` sirve de control de concurrencia y `IRepositorioTickets.GuardarAsync` lanza `ConflictoDeEdicion` (un `ErrorDominio` que pide volver a cargarlo). Los comentarios son la excepción: como solo añaden, `ServicioComentarios` vuelve a leer el ticket y reintenta.
+
 Servicios de caso de uso, también en el Dominio:
 
 | Servicio | Casos de uso |

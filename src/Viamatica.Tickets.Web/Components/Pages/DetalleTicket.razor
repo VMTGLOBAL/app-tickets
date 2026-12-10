@@ -27,8 +27,8 @@
         <details>
             <summary>Editar el ticket</summary>
             <form class="formulario" @onsubmit="GuardarAsync">
-                <label>Título <input @bind="titulo" /></label>
-                <label>Descripción <textarea rows="6" @bind="descripcion"></textarea></label>
+                <label>Título <input maxlength="@Formato.MaximoCampo" @bind="titulo" /></label>
+                <label>Descripción <textarea maxlength="@Formato.MaximoCampo" rows="6" @bind="descripcion"></textarea></label>
                 <label>
                     Tipo
                     <select @bind="tipo">
@@ -47,7 +47,7 @@
                         }
                     </select>
                 </label>
-                <label>Etiquetas, separadas por comas <input @bind="etiquetas" /></label>
+                <label>Etiquetas, separadas por comas <input maxlength="@Formato.MaximoCampo" @bind="etiquetas" /></label>
                 <button type="submit" class="boton" disabled="@(!PuedeEscribir)">Guardar cambios</button>
             </form>
         </details>
@@ -104,7 +104,7 @@
             }
         </ul>
         <form class="formulario" @onsubmit="ComentarAsync">
-            <label>Comentario <textarea rows="3" @bind="comentario"></textarea></label>
+            <label>Comentario <textarea maxlength="@Formato.MaximoCampo" rows="3" @bind="comentario"></textarea></label>
             <button type="submit" class="boton" disabled="@(!PuedeEscribir)">Comentar</button>
         </form>
     </section>
@@ -151,30 +151,44 @@
     {
         (ticket, pendiente, comentario) = (null, null, "");
         usuarios = await Api.ListarUsuariosAsync();
-        MostrarConCampos(await Api.VerTicketAsync(Clave));
+        Mostrar(await Api.VerTicketAsync(Clave));
     }
 
-    private void MostrarConCampos(TicketDetalle detalle)
+    // Un campo que la persona no tocó sigue al servidor; el que está editando se respeta.
+    private void Mostrar(TicketDetalle nuevo)
     {
-        ticket = detalle;
-        (titulo, descripcion, tipo, prioridad) =
-            (detalle.Titulo, detalle.Descripcion, detalle.Tipo, detalle.Prioridad);
-        etiquetas = string.Join(", ", detalle.Etiquetas);
+        var antes = ticket;
+        if (antes is null || titulo == antes.Titulo) titulo = nuevo.Titulo;
+        if (antes is null || descripcion == antes.Descripcion) descripcion = nuevo.Descripcion;
+        if (antes is null || tipo == antes.Tipo) tipo = nuevo.Tipo;
+        if (antes is null || prioridad == antes.Prioridad) prioridad = nuevo.Prioridad;
+        if (antes is null || etiquetas == Unir(antes)) etiquetas = Unir(nuevo);
+        ticket = nuevo;
     }
+
+    private static string Unir(TicketDetalle detalle) => string.Join(", ", detalle.Etiquetas);
+
+    // Solo viaja lo que la persona cambió: así no pisa lo que otro haya hecho entretanto.
+    private EditarTicketSolicitud Cambios(TicketDetalle visto) => new(
+        titulo == visto.Titulo ? null : titulo,
+        descripcion == visto.Descripcion ? null : descripcion,
+        tipo == visto.Tipo ? null : tipo,
+        prioridad == visto.Prioridad ? null : prioridad,
+        etiquetas == Unir(visto) ? null : Formato.Etiquetas(etiquetas));
 
     private Task GuardarAsync() => Ejecutar(async () =>
     {
-        var datos = new EditarTicketSolicitud(
-            titulo, descripcion, tipo, prioridad, Formato.Etiquetas(etiquetas));
-        MostrarConCampos(await Api.EditarTicketAsync(Clave, datos));
+        var guardado = await Api.EditarTicketAsync(Clave, Cambios(ticket!));
+        ticket = null; // El formulario toma lo guardado, ya normalizado por la API.
+        Mostrar(guardado);
     });
 
     private Task AsignarAsync(string alias) => Ejecutar(async () =>
-        ticket = await Api.AsignarAsync(Clave, new AsignarSolicitud(alias.Length == 0 ? null : alias)));
+        Mostrar(await Api.AsignarAsync(Clave, new AsignarSolicitud(alias.Length == 0 ? null : alias))));
 
     private Task ComentarAsync() => Ejecutar(async () =>
     {
-        ticket = await Api.ComentarAsync(Clave, new ComentarioSolicitud(comentario));
+        Mostrar(await Api.ComentarAsync(Clave, new ComentarioSolicitud(comentario)));
         comentario = "";
     });
 
@@ -190,7 +204,7 @@
     }
 
     private Task<bool> MoverAsync(TransicionSolicitud solicitud) =>
-        Ejecutar(async () => ticket = await Api.EjecutarTransicionAsync(Clave, solicitud));
+        Ejecutar(async () => Mostrar(await Api.EjecutarTransicionAsync(Clave, solicitud)));
 
     private async Task ConfirmarAsync(TransicionSolicitud solicitud)
     {
