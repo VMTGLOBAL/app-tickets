@@ -16,6 +16,9 @@ public record CriteriosTickets
 
     public int Pagina { get; init; } = 1;
     public int Tamano { get; init; } = 20;
+
+    /// <summary>Cuántos resultados quedan antes de la página pedida, sin desbordar.</summary>
+    public int Saltar => (int)Math.Min((long)(Pagina - 1) * Tamano, int.MaxValue);
 }
 
 public record ResultadoTickets(IReadOnlyList<Ticket> Elementos, int Total);

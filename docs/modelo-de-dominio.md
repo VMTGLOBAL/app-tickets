@@ -178,6 +178,8 @@ Puertos del Dominio. Cada uno expone solo lo que usan sus servicios; la lista de
 
 Las lecturas y las escrituras van en puertos separados para que cada servicio dependa solo de lo que usa. En `Datos/`, un mismo adaptador puede implementar los dos.
 
+Dos escrituras simultáneas no pueden tomar el mismo número de ticket: `IRepositorioTickets.AgregarAsync` lanza `ConflictoDeNumero` y `ServicioTickets` reintenta con el siguiente.
+
 Servicios de caso de uso, también en el Dominio:
 
 | Servicio | Casos de uso |
@@ -209,4 +211,6 @@ La API carga estos archivos en el primer arranque, si no hay proyectos. Las refe
 - `proyectos.json`: lista de `{ clave, nombre, descripcion, lider, estados: [{ nombre, categoria, orden, esInicial }], transiciones: [{ nombre, origen, destino }] }`.
 - `tickets.json`: lista de `{ proyecto, numero, tipo, titulo, descripcion, prioridad, estado, informante, responsable, etiquetas, creadoEl, resueltoEl, resolucion, commit, comentarios: [{ autor, texto, fecha }] }`. Las fechas van en UTC con formato ISO 8601.
 
-El sembrador respeta el `numero` de cada ticket, deja `SiguienteNumero` en el mayor más uno y no pasa por las transiciones: carga el estado tal como viene. Si una semilla rompe una regla (alias inexistente, estado que no es del proyecto), la API no arranca y dice cuál.
+El sembrador respeta el `numero` de cada ticket, deja `SiguienteNumero` en el mayor más uno y no pasa por las transiciones: carga el estado tal como viene. Si una semilla rompe una regla (alias inexistente, estado que no es del proyecto), la API no arranca y dice cuál. Carga todo o nada.
+
+Lo que las semillas no traen se deduce así: `Orden` sigue el `numero` dentro de cada estado, `ActualizadoEl` es la fecha más reciente entre la creación, la resolución y el último comentario, y no hay historial. Un ticket en categoría Hecho necesita `resueltoEl` y una `resolucion` válida; los demás no llevan resolución, commit ni fecha de resolución.

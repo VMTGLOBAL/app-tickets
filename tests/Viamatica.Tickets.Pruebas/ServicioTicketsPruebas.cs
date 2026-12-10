@@ -21,6 +21,31 @@ public class ServicioTicketsPruebas
     }
 
     [Fact]
+    public async Task Crear_reintenta_si_otro_tomo_el_numero()
+    {
+        _escenario.Tickets.ConflictosPendientes = 2;
+
+        var detalle = await Servicio.CrearAsync(
+            new CrearTicketSolicitud("ABC", TipoTicket.Error, "El total sale mal"), Actor, Escenario.Fecha);
+
+        Assert.Equal(detalle.Clave, Assert.Single(_escenario.Tickets.Tickets).Clave);
+        Assert.Equal(1, _escenario.Tickets.Guardados);
+    }
+
+    [Fact]
+    public async Task Crear_se_rinde_con_un_mensaje_claro_si_el_conflicto_no_cede()
+    {
+        _escenario.Tickets.ConflictosPendientes = int.MaxValue;
+
+        var error = await Assert.ThrowsAsync<ErrorDominio>(() => Servicio.CrearAsync(
+            new CrearTicketSolicitud("ABC", TipoTicket.Error, "El total sale mal"), Actor, Escenario.Fecha));
+
+        Assert.Equal(
+            "Hay muchos tickets creándose a la vez en este proyecto. Vuelve a intentarlo.", error.Message);
+        Assert.Empty(_escenario.Tickets.Tickets);
+    }
+
+    [Fact]
     public async Task Editar_cambia_solo_los_campos_que_llegan()
     {
         var ticket = _escenario.NuevoTicket("Título original");

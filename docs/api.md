@@ -2,7 +2,7 @@
 
 Base: `http://localhost:5180/api`. JSON en UTF-8, propiedades en camelCase, enumeraciones como texto (`"Alta"`, `"EnCurso"`), fechas en UTC con formato ISO 8601. La descripción OpenAPI se publica en `/openapi/v1.json`.
 
-Las rutas usan la clave del proyecto (`VIA`) y la clave del ticket (`VIA-12`). Los Ids internos no salen en las rutas.
+Las rutas usan la clave del proyecto (`VIA`) y la clave del ticket (`VIA-12`), sin distinguir mayúsculas. Los Ids internos no salen en las rutas.
 
 ## 1. Quién actúa
 
@@ -13,7 +13,7 @@ No hay inicio de sesión. Las lecturas (`GET`) son abiertas. Toda escritura iden
 | `X-Api-Key: <clave>` | Integraciones, como un servidor MCP | La clave se busca en `Integraciones:Claves` y da el alias de un usuario de tipo Integracion. |
 | `X-Usuario: <alias>` | La web (selector «Actuar como») | Se acepta solo si `Acceso:PermitirCabeceraUsuario` es `true`. Es una comodidad de demostración. |
 
-Si llegan las dos, manda `X-Api-Key`. Una escritura sin actor válido responde 401.
+Si llegan las dos, manda `X-Api-Key`, aunque la clave no sirva. La clave debe corresponder a un usuario activo de tipo Integracion. Una escritura sin actor válido responde 401.
 
 Configuración (las claves van en user-secrets, nunca en `appsettings.json`):
 
@@ -33,6 +33,8 @@ dotnet user-secrets set "Integraciones:Claves:claude" "<clave larga y aleatoria>
 
 El mensaje va en español y se puede mostrar tal cual a una persona o devolver tal cual a un agente.
 
+Una solicitud que no se puede leer responde 400: JSON mal formado, un campo obligatorio ausente, o un valor de enumeración que no existe (las enumeraciones no se aceptan como número). Todos los campos del cuerpo son obligatorios salvo los que la tabla de rutas marca como opcionales; un campo obligatorio que admite `null` se envía como `null`.
+
 ## 3. Rutas
 
 ### Usuarios
@@ -44,7 +46,7 @@ El mensaje va en español y se puede mostrar tal cual a una persona o devolver t
 | Método y ruta | Qué hace |
 |---|---|
 | `GET /proyectos` | Lista los proyectos con el conteo de tickets por categoría de estado. |
-| `POST /proyectos` | Crea un proyecto con el flujo por defecto. Cuerpo: `clave`, `nombre`, `descripcion`, `lider` (alias). |
+| `POST /proyectos` | Crea un proyecto con el flujo por defecto. Cuerpo: `clave`, `nombre`, `descripcion` (admite `null`), `lider` (alias). Devuelve 201 con el proyecto. |
 | `GET /proyectos/{clave}` | Devuelve el proyecto. |
 | `POST /proyectos/{clave}/archivar` | Archiva el proyecto. |
 | `GET /proyectos/{clave}/flujo` | Devuelve los estados y las transiciones. |
@@ -61,14 +63,18 @@ El mensaje va en español y se puede mostrar tal cual a una persona o devolver t
 | `GET /tickets` | Consulta paginada. Filtros: `proyecto`, `estado`, `categoria`, `tipo`, `prioridad`, `responsable` (alias, o `ninguno`), `etiqueta`, `texto` (busca en clave, título y descripción). Paginación: `pagina` (desde 1) y `tamano` (20 por defecto, 100 como máximo). Orden: los actualizados más recientes primero. |
 | `POST /tickets` | Crea un ticket. Cuerpo: `proyecto`, `tipo`, `titulo`, `descripcion`, `prioridad` (opcional), `etiquetas` (opcional). Devuelve 201 con el detalle. |
 | `GET /tickets/{clave}` | Detalle: campos, etiquetas, comentarios, historial y `transicionesDisponibles`. |
-| `PATCH /tickets/{clave}` | Edita `titulo`, `descripcion`, `tipo`, `prioridad` o `etiquetas`. Solo cambia los campos que llegan. |
+| `PATCH /tickets/{clave}` | Edita `titulo`, `descripcion`, `tipo`, `prioridad` o `etiquetas` (todos opcionales). Solo cambia los campos que llegan. |
 | `PUT /tickets/{clave}/responsable` | Asigna o quita al responsable. Cuerpo: `responsable` (alias o `null`). |
 | `GET /tickets/{clave}/transiciones` | Lista las transiciones disponibles desde el estado actual. |
-| `POST /tickets/{clave}/transiciones` | Ejecuta una transición. Cuerpo: `estadoDestino` (nombre), y según el caso `resolucion`, `commit` o `motivo` (reglas R12 y R13). |
+| `POST /tickets/{clave}/transiciones` | Ejecuta una transición. Cuerpo: `estadoDestino` (nombre), y según el caso `resolucion`, `commit` o `motivo` (opcionales; reglas R12 y R13). |
 | `POST /tickets/{clave}/comentarios` | Agrega un comentario. Cuerpo: `texto`. |
 | `GET /tickets/{clave}/historial` | Devuelve el historial, del más reciente al más antiguo. |
 
 ## 4. Formas de respuesta
+
+Las escrituras sobre un ticket (`PATCH`, `PUT` y `POST`) devuelven el ticket en detalle; las del flujo, el flujo completo (`estados` y `transiciones`); `archivar`, el proyecto.
+
+La búsqueda por `texto` no distingue mayúsculas, pero sí tildes. En SQLite, además, una mayúscula con tilde no iguala a su minúscula.
 
 Los nombres exactos de los `record` están en `Contratos.cs`. Las formas son estas:
 

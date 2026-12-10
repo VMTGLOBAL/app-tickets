@@ -431,4 +431,72 @@ public class TicketPruebas
 
         Assert.Equal(7, ticket.Orden);
     }
+
+    // Importación desde las semillas
+
+    private TicketImportado Importado(string estado = "Por hacer") => new(
+        12, TipoTicket.Tarea, "Título válido", "", Prioridad.Alta, estado,
+        _escenario.Lider, null, ["API"], 3, Escenario.Fecha, null, "", "");
+
+    private TicketImportado Resuelto() => Importado("Hecho") with
+    {
+        ResueltoEl = Despues,
+        Resolucion = Nota,
+        Commit = "d55cf4e",
+    };
+
+    [Fact]
+    public void Importar_respeta_el_numero_y_deja_el_siguiente()
+    {
+        var ticket = Ticket.Importar(Proyecto, Importado("En curso"));
+
+        Assert.Equal(("ABC-12", _escenario.IdEstado("En curso"), 3), (ticket.Clave, ticket.EstadoId, ticket.Orden));
+        Assert.Equal(["api"], ticket.Etiquetas.Select(e => e.Nombre));
+        Assert.Equal(13, Proyecto.SiguienteNumero);
+        Assert.Empty(ticket.Historial);
+    }
+
+    [Fact]
+    public void R12_un_ticket_importado_en_Hecho_conserva_su_resolucion_y_su_fecha()
+    {
+        var ticket = Ticket.Importar(Proyecto, Resuelto());
+
+        Assert.Equal((Nota, "d55cf4e"), (ticket.Resolucion, ticket.CommitSolucion));
+        Assert.Equal((Despues, Despues), (ticket.ResueltoEl, ticket.ActualizadoEl));
+    }
+
+    [Fact]
+    public void R12_un_ticket_importado_en_Hecho_sin_nota_se_rechaza()
+    {
+        var error = Assert.Throws<ErrorDominio>(
+            () => Ticket.Importar(Proyecto, Resuelto() with { Resolucion = "" }));
+
+        Assert.Equal("Pasar a Hecho exige una nota de resolución de al menos 10 caracteres.", error.Message);
+    }
+
+    [Fact]
+    public void Importar_en_Hecho_sin_fecha_de_resolucion_se_rechaza()
+    {
+        var error = Assert.Throws<ErrorDominio>(
+            () => Ticket.Importar(Proyecto, Resuelto() with { ResueltoEl = null }));
+
+        Assert.Equal("Un ticket en Hecho necesita su fecha de resolución.", error.Message);
+    }
+
+    [Fact]
+    public void Importar_sin_resolver_no_admite_resolucion()
+    {
+        var error = Assert.Throws<ErrorDominio>(
+            () => Ticket.Importar(Proyecto, Importado() with { Resolucion = Nota }));
+
+        Assert.Equal("Solo un ticket en Hecho lleva resolución, commit o fecha de resolución.", error.Message);
+    }
+
+    [Fact]
+    public void Importar_exige_un_estado_del_proyecto()
+    {
+        var error = Assert.Throws<NoEncontrado>(() => Ticket.Importar(Proyecto, Importado("Perdido")));
+
+        Assert.Equal("No existe el estado «Perdido» en el proyecto ABC.", error.Message);
+    }
 }

@@ -5,7 +5,10 @@ public interface IRepositorioTickets
     /// <summary>El ticket con todo su detalle, listo para modificarlo y guardarlo.</summary>
     Task<Ticket?> BuscarParaEditarAsync(string clave);
 
-    /// <summary>Guarda de una sola vez el ticket nuevo y el número que consumió del proyecto.</summary>
+    /// <summary>
+    /// Guarda de una sola vez el ticket nuevo y el número que consumió del proyecto.
+    /// Si otro tomó ese número, no guarda nada y lanza <see cref="ConflictoDeNumero"/>.
+    /// </summary>
     Task AgregarAsync(Proyecto proyecto, Ticket ticket);
 
     Task GuardarAsync(Ticket ticket);

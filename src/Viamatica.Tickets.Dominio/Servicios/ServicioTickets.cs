@@ -9,8 +9,27 @@ public class ServicioTickets(
 {
     private const int TamanoPorDefecto = 20;
     private const int TamanoMaximo = 100;
+    private const int IntentosDeNumero = 10;
 
     public async Task<TicketDetalle> CrearAsync(CrearTicketSolicitud solicitud, int actorId, DateTime fecha)
+    {
+        for (var intento = 0; intento < IntentosDeNumero; intento++)
+        {
+            try
+            {
+                return await IntentarCrearAsync(solicitud, actorId, fecha);
+            }
+            catch (ConflictoDeNumero)
+            {
+                // Otro tomó el número: se vuelve a leer el proyecto y se intenta con el siguiente.
+            }
+        }
+
+        throw new ErrorDominio("Hay muchos tickets creándose a la vez en este proyecto. Vuelve a intentarlo.");
+    }
+
+    private async Task<TicketDetalle> IntentarCrearAsync(
+        CrearTicketSolicitud solicitud, int actorId, DateTime fecha)
     {
         var proyecto = await repositorioProyectos.ProyectoParaEditarAsync(solicitud.Proyecto ?? "");
         var informante = await usuarios.UsuarioAsync(actorId);
