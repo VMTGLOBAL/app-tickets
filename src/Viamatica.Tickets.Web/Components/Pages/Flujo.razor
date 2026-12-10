@@ -5,7 +5,10 @@
 
 <h1>Flujo de @Clave</h1>
 <NavegacionProyecto Clave="@Clave" />
-<AvisoSinActor Mostrar="!PuedeEscribir" />
+@if (!EsAdministrador)
+{
+    <p class="suave">Solo un administrador puede cambiar el flujo.</p>
+}
 
 <EstadoPagina Cargando="Cargando" Error="@Error" Vacio="flujo is null">
     <h2>Estados</h2>
@@ -27,7 +30,7 @@
                             </select>
                         </label>
                         <label>Orden <input type="number" min="1" @bind="ordenEditado" /></label>
-                        <button type="submit" class="boton" disabled="@(!PuedeEscribir)">Guardar</button>
+                        <button type="submit" class="boton">Guardar</button>
                         <button type="button" class="boton secundario" @onclick="() => editando = null">Cancelar</button>
                     </form>
                 }
@@ -40,32 +43,38 @@
                         {
                             <span class="etiqueta">Inicial</span>
                         }
-                        <button type="button" class="boton secundario" disabled="@(!PuedeEscribir)"
-                                aria-label="Editar el estado @estado.Nombre" @onclick="() => Editar(estado)">Editar</button>
-                        <button type="button" class="boton secundario" disabled="@(!PuedeEscribir)"
-                                aria-label="Eliminar el estado @estado.Nombre"
-                                @onclick="() => EliminarEstadoAsync(estado.Id)">
-                            @(estadoPorEliminar == estado.Id ? "Confirmar eliminación" : "Eliminar")
-                        </button>
+                        @if (EsAdministrador)
+                        {
+                            <button type="button" class="boton secundario"
+                                    aria-label="Editar el estado @estado.Nombre" @onclick="() => Editar(estado)">Editar</button>
+                            <button type="button" class="boton secundario"
+                                    aria-label="Eliminar el estado @estado.Nombre"
+                                    @onclick="() => EliminarEstadoAsync(estado.Id)">
+                                @(estadoPorEliminar == estado.Id ? "Confirmar eliminación" : "Eliminar")
+                            </button>
+                        }
                     </div>
                 }
             </li>
         }
     </ul>
 
-    <form class="campos bloque" @onsubmit="AgregarEstadoAsync">
-        <label>Estado nuevo <input @bind="nombreNuevo" /></label>
-        <label>
-            Categoría
-            <select @bind="categoriaNueva">
-                @foreach (var categoria in Enum.GetValues<CategoriaEstado>())
-                {
-                    <option value="@categoria">@Formato.Texto(categoria)</option>
-                }
-            </select>
-        </label>
-        <button type="submit" class="boton" disabled="@(!PuedeEscribir)">Agregar estado</button>
-    </form>
+    @if (EsAdministrador)
+    {
+        <form class="campos bloque" @onsubmit="AgregarEstadoAsync">
+            <label>Estado nuevo <input @bind="nombreNuevo" /></label>
+            <label>
+                Categoría
+                <select @bind="categoriaNueva">
+                    @foreach (var categoria in Enum.GetValues<CategoriaEstado>())
+                    {
+                        <option value="@categoria">@Formato.Texto(categoria)</option>
+                    }
+                </select>
+            </label>
+            <button type="submit" class="boton">Agregar estado</button>
+        </form>
+    }
 
     <h2>Transiciones</h2>
     @if (flujo.Transiciones.Count == 0)
@@ -77,39 +86,45 @@
         {
             <li class="tarjeta acciones" @key="transicion.Id">
                 <span><strong>@transicion.Nombre</strong>: de @transicion.Origen a @transicion.Destino</span>
-                <button type="button" class="boton secundario" disabled="@(!PuedeEscribir)"
-                        aria-label="Eliminar la transición @transicion.Nombre desde @transicion.Origen"
-                        @onclick="() => EliminarTransicionAsync(transicion.Id)">
-                    @(transicionPorEliminar == transicion.Id ? "Confirmar eliminación" : "Eliminar")
-                </button>
+                @if (EsAdministrador)
+                {
+                    <button type="button" class="boton secundario"
+                            aria-label="Eliminar la transición @transicion.Nombre desde @transicion.Origen"
+                            @onclick="() => EliminarTransicionAsync(transicion.Id)">
+                        @(transicionPorEliminar == transicion.Id ? "Confirmar eliminación" : "Eliminar")
+                    </button>
+                }
             </li>
         }
     </ul>
 
-    <form class="campos bloque" @onsubmit="AgregarTransicionAsync">
-        <label>Nombre de la transición <input @bind="nombreTransicion" /></label>
-        <label>
-            Desde
-            <select @bind="origen">
-                <option value="">Elige un estado</option>
-                @foreach (var estado in flujo.Estados)
-                {
-                    <option value="@estado.Nombre">@estado.Nombre</option>
-                }
-            </select>
-        </label>
-        <label>
-            Hacia
-            <select @bind="destino">
-                <option value="">Elige un estado</option>
-                @foreach (var estado in flujo.Estados)
-                {
-                    <option value="@estado.Nombre">@estado.Nombre</option>
-                }
-            </select>
-        </label>
-        <button type="submit" class="boton" disabled="@(!PuedeEscribir)">Agregar transición</button>
-    </form>
+    @if (EsAdministrador)
+    {
+        <form class="campos bloque" @onsubmit="AgregarTransicionAsync">
+            <label>Nombre de la transición <input @bind="nombreTransicion" /></label>
+            <label>
+                Desde
+                <select @bind="origen">
+                    <option value="">Elige un estado</option>
+                    @foreach (var estado in flujo.Estados)
+                    {
+                        <option value="@estado.Nombre">@estado.Nombre</option>
+                    }
+                </select>
+            </label>
+            <label>
+                Hacia
+                <select @bind="destino">
+                    <option value="">Elige un estado</option>
+                    @foreach (var estado in flujo.Estados)
+                    {
+                        <option value="@estado.Nombre">@estado.Nombre</option>
+                    }
+                </select>
+            </label>
+            <button type="submit" class="boton">Agregar transición</button>
+        </form>
+    }
 </EstadoPagina>
 
 @code {

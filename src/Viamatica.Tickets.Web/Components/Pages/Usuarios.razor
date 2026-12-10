@@ -1,0 +1,123 @@
+@page "/usuarios"
+@inherits PaginaBase
+
+<PageTitle>Usuarios</PageTitle>
+
+<h1>Usuarios</h1>
+
+<EstadoPagina Cargando="Cargando" Error="@Error" Vacio="usuarios is null">
+    @if (aviso is not null)
+    {
+        <p class="aviso" role="status">@aviso</p>
+    }
+    <ul class="filas">
+        @foreach (var usuario in usuarios!)
+        {
+            <li class="tarjeta" @key="usuario.Alias">
+                <p><strong>@usuario.Nombre</strong> · @usuario.Alias</p>
+                <p class="suave">@usuario.Correo</p>
+                <div class="acciones">
+                    @if (usuario.EsAdministrador)
+                    {
+                        <span class="etiqueta">Administrador</span>
+                    }
+                    <span class="etiqueta">@(usuario.Activo ? "Activo" : "Inactivo")</span>
+                    <button type="button" class="boton secundario" aria-label="Restablecer la clave de @usuario.Nombre"
+                            @onclick="() => Restablecer(usuario.Alias)">Restablecer clave</button>
+                    <button type="button" class="boton secundario" @onclick="() => CambiarActivoAsync(usuario)"
+                            aria-label="@(usuario.Activo ? "Desactivar" : "Activar") a @usuario.Nombre">
+                        @TextoActivo(usuario)
+                    </button>
+                </div>
+                @if (restableciendo == usuario.Alias)
+                {
+                    <form class="formulario" @onsubmit="() => GuardarClaveAsync(usuario)">
+                        <label>
+                            Clave nueva de @usuario.Nombre, de al menos 8 caracteres
+                            <input type="password" autocomplete="new-password" @bind="claveNueva" />
+                        </label>
+                        <div class="acciones">
+                            <button type="submit" class="boton">Guardar clave</button>
+                            <button type="button" class="boton secundario" @onclick="() => restableciendo = null">Cancelar</button>
+                        </div>
+                    </form>
+                }
+            </li>
+        }
+    </ul>
+
+    <section class="bloque">
+        <h2>Usuario nuevo</h2>
+        <form class="formulario" @onsubmit="CrearAsync">
+            <label>Alias <input autocomplete="off" @bind="alias" /></label>
+            <label>Nombre <input autocomplete="off" @bind="nombre" /></label>
+            <label>Correo <input type="email" autocomplete="off" @bind="correo" /></label>
+            <label>
+                Clave inicial, de al menos 8 caracteres
+                <input type="password" autocomplete="new-password" @bind="claveInicial" />
+            </label>
+            <label class="casilla"><input type="checkbox" @bind="esAdministrador" /> Es administrador</label>
+            <button type="submit" class="boton">Crear usuario</button>
+        </form>
+    </section>
+</EstadoPagina>
+
+@code {
+    private List<UsuarioAdministradoDto>? usuarios;
+    private string? aviso;
+    private string? restableciendo;
+    private string? porDesactivar;
+    private string claveNueva = "";
+    private string alias = "";
+    private string nombre = "";
+    private string correo = "";
+    private string claveInicial = "";
+    private bool esAdministrador;
+
+    protected override async Task CargarAsync()
+    {
+        (usuarios, aviso, restableciendo, porDesactivar) = (null, null, null, null);
+        await RecargarAsync();
+    }
+
+    private async Task RecargarAsync() => usuarios = await Api.ListarTodosLosUsuariosAsync();
+
+    private string TextoActivo(UsuarioAdministradoDto usuario) =>
+        !usuario.Activo ? "Activar" : porDesactivar == usuario.Alias ? "Confirmar desactivación" : "Desactivar";
+
+    private void Restablecer(string elegido) => (restableciendo, claveNueva, aviso) = (elegido, "", null);
+
+    private Task GuardarClaveAsync(UsuarioAdministradoDto usuario) => Ejecutar(async () =>
+    {
+        await Api.RestablecerClaveAsync(usuario.Alias, new RestablecerClaveSolicitud(claveNueva));
+        (restableciendo, claveNueva) = (null, "");
+        aviso = $"Clave de {usuario.Nombre} restablecida. Sus sesiones se cerraron.";
+    });
+
+    // Desactivar pide un segundo clic: cierra sus sesiones y revoca sus tokens.
+    private async Task CambiarActivoAsync(UsuarioAdministradoDto usuario)
+    {
+        aviso = null;
+        if (usuario.Activo && porDesactivar != usuario.Alias)
+        {
+            porDesactivar = usuario.Alias;
+            return;
+        }
+
+        porDesactivar = null;
+        await Ejecutar(async () =>
+        {
+            await Api.CambiarActivoAsync(usuario.Alias, new CambiarActivoSolicitud(!usuario.Activo));
+            await RecargarAsync();
+        });
+    }
+
+    private Task CrearAsync() => Ejecutar(async () =>
+    {
+        var datos = new CrearUsuarioSolicitud(alias.Trim(), nombre, correo, claveInicial, esAdministrador);
+        var creado = await Api.CrearUsuarioAsync(datos);
+        (alias, nombre, correo, claveInicial, esAdministrador) = ("", "", "", "", false);
+        aviso = $"Usuario {creado.Alias} creado.";
+        await RecargarAsync();
+    });
+}

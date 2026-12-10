@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -14,7 +15,42 @@ public class ApiCliente(HttpClient http, SesionActual sesion)
         Converters = { new JsonStringEnumConverter() },
     };
 
+    // Acceso y perfil
+
+    public Task<IngresoDto> IngresarAsync(IngresarSolicitud datos) =>
+        EnviarAsync<IngresoDto>(HttpMethod.Post, "api/acceso/ingresar", datos);
+
+    public Task SalirAsync() => EnviarSinRespuestaAsync(HttpMethod.Post, "api/acceso/salir");
+
+    public Task<UsuarioDto> VerPerfilAsync() => LeerAsync<UsuarioDto>("api/yo");
+
+    public Task CambiarClaveAsync(CambiarClaveSolicitud datos) =>
+        EnviarSinRespuestaAsync(HttpMethod.Put, "api/yo/clave", datos);
+
+    public Task<List<TicketResumen>> MisTicketsAsync() => LeerAsync<List<TicketResumen>>("api/yo/tickets");
+
+    public Task<List<TokenPersonalDto>> ListarTokensAsync() => LeerAsync<List<TokenPersonalDto>>("api/yo/tokens");
+
+    public Task<TokenCreadoDto> CrearTokenAsync(CrearTokenSolicitud datos) =>
+        EnviarAsync<TokenCreadoDto>(HttpMethod.Post, "api/yo/tokens", datos);
+
+    public Task RevocarTokenAsync(int id) => EnviarSinRespuestaAsync(HttpMethod.Delete, $"api/yo/tokens/{id}");
+
+    // Usuarios
+
     public Task<List<UsuarioDto>> ListarUsuariosAsync() => LeerAsync<List<UsuarioDto>>("api/usuarios");
+
+    public Task<List<UsuarioAdministradoDto>> ListarTodosLosUsuariosAsync() =>
+        LeerAsync<List<UsuarioAdministradoDto>>("api/usuarios?inactivos=true");
+
+    public Task<UsuarioDto> CrearUsuarioAsync(CrearUsuarioSolicitud datos) =>
+        EnviarAsync<UsuarioDto>(HttpMethod.Post, "api/usuarios", datos);
+
+    public Task RestablecerClaveAsync(string alias, RestablecerClaveSolicitud datos) =>
+        EnviarSinRespuestaAsync(HttpMethod.Put, $"{Usuario(alias)}/clave", datos);
+
+    public Task CambiarActivoAsync(string alias, CambiarActivoSolicitud datos) =>
+        EnviarSinRespuestaAsync(HttpMethod.Put, $"{Usuario(alias)}/activo", datos);
 
     // Proyectos
 
@@ -86,6 +122,8 @@ public class ApiCliente(HttpClient http, SesionActual sesion)
     public Task<TicketDetalle> ComentarAsync(string clave, ComentarioSolicitud datos) =>
         EnviarAsync<TicketDetalle>(HttpMethod.Post, $"{Ticket(clave)}/comentarios", datos);
 
+    private static string Usuario(string alias) => $"api/usuarios/{Uri.EscapeDataString(alias)}";
+
     private static string Proyecto(string clave) => $"api/proyectos/{Uri.EscapeDataString(clave)}";
 
     private static string Ticket(string clave) => $"api/tickets/{Uri.EscapeDataString(clave)}";
@@ -97,14 +135,22 @@ public class ApiCliente(HttpClient http, SesionActual sesion)
 
     private Task<T> LeerAsync<T>(string ruta) => EnviarAsync<T>(HttpMethod.Get, ruta);
 
-    private async Task<T> EnviarAsync<T>(HttpMethod metodo, string ruta, object? cuerpo = null)
+    private Task<T> EnviarAsync<T>(HttpMethod metodo, string ruta, object? cuerpo = null) =>
+        PedirAsync(metodo, ruta, cuerpo, async r => (await r.Content.ReadFromJsonAsync<T>(Json))!);
+
+    /// <summary>Para las rutas que responden 204.</summary>
+    private Task EnviarSinRespuestaAsync(HttpMethod metodo, string ruta, object? cuerpo = null) =>
+        PedirAsync(metodo, ruta, cuerpo, _ => Task.FromResult(true));
+
+    private async Task<T> PedirAsync<T>(
+        HttpMethod metodo, string ruta, object? cuerpo, Func<HttpResponseMessage, Task<T>> leer)
     {
         using var solicitud = Armar(metodo, ruta, cuerpo);
         try
         {
             using var respuesta = await http.SendAsync(solicitud);
-            if (!respuesta.IsSuccessStatusCode) throw new ErrorApi(await LeerMensajeAsync(respuesta));
-            return (await respuesta.Content.ReadFromJsonAsync<T>(Json))!;
+            if (respuesta.IsSuccessStatusCode) return await leer(respuesta);
+            throw new ErrorApi(await LeerMensajeAsync(respuesta), codigo: respuesta.StatusCode);
         }
         catch (Exception causa) when (causa is HttpRequestException or TaskCanceledException)
         {
@@ -120,7 +166,7 @@ public class ApiCliente(HttpClient http, SesionActual sesion)
     {
         var solicitud = new HttpRequestMessage(metodo, ruta);
         if (cuerpo is not null) solicitud.Content = JsonContent.Create(cuerpo, cuerpo.GetType(), options: Json);
-        if (metodo != HttpMethod.Get && sesion.Alias is { } alias) solicitud.Headers.Add("X-Usuario", alias);
+        if (sesion.Token is { } token) solicitud.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return solicitud;
     }
 

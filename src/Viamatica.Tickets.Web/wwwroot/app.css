@@ -93,6 +93,17 @@ textarea {
     border-radius: 4px;
 }
 
+/* Las casillas no ocupan todo el ancho. */
+input[type="checkbox"] {
+    width: auto;
+}
+
+.casilla {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
 .formulario {
     display: grid;
     gap: 0.75rem;

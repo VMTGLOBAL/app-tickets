@@ -9,6 +9,7 @@ builder.Services.AddRazorComponents()
     .AddHubOptions(o => o.MaximumReceiveMessageSize = 256 * 1024);
 
 var urlApi = builder.Configuration["Api:UrlBase"] ?? "http://localhost:5180";
+// La sesión usa ProtectedLocalStorage, que ya registra AddInteractiveServerComponents.
 builder.Services.AddScoped<SesionActual>();
 builder.Services.AddHttpClient<ApiCliente>(http => http.BaseAddress = new Uri(urlApi.TrimEnd('/') + "/"));
 

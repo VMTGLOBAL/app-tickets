@@ -1,0 +1,29 @@
+@inherits PaginaBase
+
+@if (Sesion.Usuario is { } usuario)
+{
+    <nav class="navegacion" aria-label="Principal">
+        <NavLink href="" Match="NavLinkMatch.All">Mis tickets</NavLink>
+        <NavLink href="proyectos">Proyectos</NavLink>
+        @if (usuario.EsAdministrador)
+        {
+            <NavLink href="usuarios">Usuarios</NavLink>
+        }
+    </nav>
+    <div class="persona">
+        <NavLink href="perfil" title="Perfil">@usuario.Nombre</NavLink>
+        <button type="button" class="boton secundario" @onclick="SalirAsync">Salir</button>
+    </div>
+}
+
+@code {
+    protected override bool EsPublica => true;
+
+    private async Task SalirAsync()
+    {
+        // Si la API no responde, la sesión del navegador se cierra igual.
+        await Ejecutar(Api.SalirAsync);
+        await Sesion.CerrarAsync();
+        Navegacion.NavigateTo("ingresar");
+    }
+}

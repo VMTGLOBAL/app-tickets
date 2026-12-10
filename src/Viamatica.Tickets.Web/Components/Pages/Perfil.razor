@@ -1,0 +1,149 @@
+@page "/perfil"
+@inherits PaginaBase
+@inject IJSRuntime Js
+
+<PageTitle>Perfil</PageTitle>
+
+<h1>Perfil</h1>
+
+<EstadoPagina Cargando="Cargando" Error="@Error" Vacio="perfil is null">
+    <p class="acciones">
+        <span>@perfil!.Nombre · @perfil.Alias · @perfil.Correo</span>
+        @if (perfil.EsAdministrador)
+        {
+            <span class="etiqueta">Administrador</span>
+        }
+    </p>
+
+    <section class="bloque">
+        <h2>Cambiar clave</h2>
+        <form class="formulario" @onsubmit="CambiarClaveAsync">
+            <label>Clave actual <input type="password" autocomplete="current-password" @bind="claveActual" /></label>
+            <label>
+                Clave nueva, de al menos 8 caracteres
+                <input type="password" autocomplete="new-password" @bind="claveNueva" />
+            </label>
+            <button type="submit" class="boton">Cambiar clave</button>
+        </form>
+        @if (claveCambiada)
+        {
+            <p class="aviso" role="status">Clave cambiada. Tus otras sesiones se cerraron.</p>
+        }
+    </section>
+
+    <section class="bloque">
+        <h2>Tokens personales</h2>
+        <p class="suave">
+            Con un token, una integración como un servidor MCP actúa a tu nombre. No vence: revoca el que no uses.
+        </p>
+
+        @if (creado is not null)
+        {
+            <div class="aviso">
+                <p>Copia ahora el token «@creado.Nombre»: no podrás volver a verlo.</p>
+                <label>Token nuevo <input class="token" readonly value="@creado.Token" /></label>
+                <p class="acciones">
+                    <button type="button" class="boton" @onclick="CopiarAsync">Copiar</button>
+                    <button type="button" class="boton secundario" @onclick="() => creado = null">Ya lo guardé</button>
+                </p>
+                @if (avisoCopia is not null)
+                {
+                    <p role="status">@avisoCopia</p>
+                }
+            </div>
+        }
+
+        @if (tokens.Count == 0)
+        {
+            <p class="suave">No tienes tokens activos.</p>
+        }
+        <ul class="filas">
+            @foreach (var token in tokens)
+            {
+                <li class="tarjeta" @key="token.Id">
+                    <p><strong>@token.Nombre</strong> · empieza con @token.Prefijo</p>
+                    <p class="suave">
+                        Creado el @Formato.Fecha(token.CreadoEl) ·
+                        @(token.UltimoUsoEl is { } uso ? $"usado el {Formato.FechaHora(uso)}" : "sin usar")
+                    </p>
+                    <button type="button" class="boton secundario" aria-label="Revocar el token @token.Nombre"
+                            @onclick="() => RevocarAsync(token.Id)">
+                        @(porRevocar == token.Id ? "Confirmar revocación" : "Revocar")
+                    </button>
+                </li>
+            }
+        </ul>
+
+        <form class="formulario" @onsubmit="CrearTokenAsync">
+            <label>Nombre del token nuevo <input maxlength="40" @bind="nombreToken" /></label>
+            <button type="submit" class="boton">Crear token</button>
+        </form>
+    </section>
+</EstadoPagina>
+
+@code {
+    private UsuarioDto? perfil;
+    private List<TokenPersonalDto> tokens = [];
+    private TokenCreadoDto? creado;
+    private int? porRevocar;
+    private bool claveCambiada;
+    private string? avisoCopia;
+    private string claveActual = "";
+    private string claveNueva = "";
+    private string nombreToken = "";
+
+    protected override async Task CargarAsync()
+    {
+        (perfil, creado, porRevocar, claveCambiada) = (null, null, null, false);
+        tokens = await Api.ListarTokensAsync();
+        perfil = await Api.VerPerfilAsync();
+    }
+
+    private Task CambiarClaveAsync()
+    {
+        claveCambiada = false;
+        return Ejecutar(async () =>
+        {
+            await Api.CambiarClaveAsync(new CambiarClaveSolicitud(claveActual, claveNueva));
+            (claveActual, claveNueva, claveCambiada) = ("", "", true);
+        });
+    }
+
+    private Task CrearTokenAsync() => Ejecutar(async () =>
+    {
+        (creado, avisoCopia) = (await Api.CrearTokenAsync(new CrearTokenSolicitud(nombreToken)), null);
+        nombreToken = "";
+        tokens = await Api.ListarTokensAsync();
+    });
+
+    private async Task CopiarAsync()
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("navigator.clipboard.writeText", creado!.Token);
+            avisoCopia = "Token copiado.";
+        }
+        catch (JSException)
+        {
+            avisoCopia = "El navegador no dejó copiar: selecciona el token y cópialo a mano.";
+        }
+    }
+
+    // Revocar pide un segundo clic en el mismo botón.
+    private async Task RevocarAsync(int id)
+    {
+        if (porRevocar != id)
+        {
+            porRevocar = id;
+            return;
+        }
+
+        porRevocar = null;
+        await Ejecutar(async () =>
+        {
+            await Api.RevocarTokenAsync(id);
+            if (creado?.Id == id) creado = null;
+            tokens = await Api.ListarTokensAsync();
+        });
+    }
+}

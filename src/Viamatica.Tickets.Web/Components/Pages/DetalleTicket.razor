@@ -3,8 +3,6 @@
 
 <PageTitle>@Clave</PageTitle>
 
-<AvisoSinActor Mostrar="!PuedeEscribir" />
-
 <EstadoPagina Cargando="Cargando" Error="@Error" Vacio="ticket is null">
     <p><a href="@($"/proyectos/{ticket!.Proyecto}")">Tablero de @ticket.Proyecto</a></p>
     <h1>@ticket.Clave · @ticket.Titulo</h1>
@@ -18,8 +16,7 @@
         }
     </p>
 
-    <MenuTransiciones Clave="@ticket.Clave" Transiciones="ticket.TransicionesDisponibles"
-                      Deshabilitado="!PuedeEscribir" AlElegir="ElegirAsync" />
+    <MenuTransiciones Clave="@ticket.Clave" Transiciones="ticket.TransicionesDisponibles" AlElegir="ElegirAsync" />
 
     <section class="bloque">
         <h2>Descripción</h2>
@@ -48,7 +45,7 @@
                     </select>
                 </label>
                 <label>Etiquetas, separadas por comas <input maxlength="@Formato.MaximoCampo" @bind="etiquetas" /></label>
-                <button type="submit" class="boton" disabled="@(!PuedeEscribir)">Guardar cambios</button>
+                <button type="submit" class="boton">Guardar cambios</button>
             </form>
         </details>
     </section>
@@ -57,7 +54,7 @@
         <h2>Datos</h2>
         <label class="campo">
             Responsable
-            <select disabled="@(!PuedeEscribir)" @bind:get="ticket.Responsable?.Alias ?? string.Empty"
+            <select @bind:get="ticket.Responsable?.Alias ?? string.Empty"
                     @bind:set="AsignarAsync">
                 <option value="">Sin responsable</option>
                 @foreach (var usuario in usuarios)
@@ -66,6 +63,10 @@
                 }
             </select>
         </label>
+        @if (ticket.Responsable?.Alias != Sesion.Usuario?.Alias)
+        {
+            <p><button type="button" class="boton secundario" @onclick='() => AsignarAsync("yo")'>Asignármelo</button></p>
+        }
         <dl>
             <dt>Informante</dt>
             <dd>@ticket.Informante.Nombre</dd>
@@ -98,14 +99,14 @@
             @foreach (var nota in ticket.Comentarios)
             {
                 <li class="tarjeta">
-                    <p class="suave">@nota.Autor.Nombre · @Formato.FechaHora(nota.Fecha)</p>
+                    <p class="suave">@nota.Autor.Nombre · @Formato.FechaHora(nota.Fecha) · vía @nota.Via</p>
                     <p class="texto-libre">@nota.Texto</p>
                 </li>
             }
         </ul>
         <form class="formulario" @onsubmit="ComentarAsync">
             <label>Comentario <textarea maxlength="@Formato.MaximoCampo" rows="3" @bind="comentario"></textarea></label>
-            <button type="submit" class="boton" disabled="@(!PuedeEscribir)">Comentar</button>
+            <button type="submit" class="boton">Comentar</button>
         </form>
     </section>
 
@@ -119,7 +120,7 @@
             @foreach (var cambio in ticket.Historial)
             {
                 <li>
-                    @Formato.FechaHora(cambio.Fecha) · @cambio.Autor.Nombre cambió @cambio.Campo:
+                    @Formato.FechaHora(cambio.Fecha) · @cambio.Autor.Nombre (vía @cambio.Via) cambió @cambio.Campo:
                     de «@cambio.ValorAnterior» a «@cambio.ValorNuevo»
                 </li>
             }
@@ -129,7 +130,7 @@
 
 @if (pendiente is not null)
 {
-    <DialogoTransicion Clave="@Clave" Transicion="pendiente" Error="@errorDialogo" Deshabilitado="!PuedeEscribir"
+    <DialogoTransicion Clave="@Clave" Transicion="pendiente" Error="@errorDialogo"
                        AlConfirmar="ConfirmarAsync" AlCancelar="() => pendiente = null" />
 }
 

@@ -25,7 +25,7 @@
                 <p class="mensaje error" role="alert">@Error</p>
             }
             <div class="acciones">
-                <button type="submit" class="boton" disabled="@Deshabilitado">Confirmar</button>
+                <button type="submit" class="boton">Confirmar</button>
                 <button type="button" class="boton secundario" @onclick="AlCancelar">Cancelar</button>
             </div>
         </form>
@@ -41,7 +41,6 @@
     [Parameter, EditorRequired] public string Clave { get; set; } = "";
     [Parameter, EditorRequired] public TransicionDisponible Transicion { get; set; } = default!;
     [Parameter] public string? Error { get; set; }
-    [Parameter] public bool Deshabilitado { get; set; }
     [Parameter] public EventCallback<TransicionSolicitud> AlConfirmar { get; set; }
     [Parameter] public EventCallback AlCancelar { get; set; }
 

@@ -1,11 +1,9 @@
 @page "/tickets/nuevo"
 @inherits PaginaBase
-@inject NavigationManager Navegacion
 
 <PageTitle>Ticket nuevo</PageTitle>
 
 <h1>Ticket nuevo</h1>
-<AvisoSinActor Mostrar="!PuedeEscribir" />
 
 <EstadoPagina Cargando="Cargando" Error="@Error" Vacio="proyectos is null">
     <form class="formulario" @onsubmit="CrearAsync">
@@ -40,7 +38,8 @@
         <label>Título <input maxlength="@Formato.MaximoCampo" @bind="titulo" /></label>
         <label>Descripción <textarea maxlength="@Formato.MaximoCampo" rows="6" @bind="descripcion"></textarea></label>
         <label>Etiquetas, separadas por comas <input maxlength="@Formato.MaximoCampo" @bind="etiquetas" /></label>
-        <button type="submit" class="boton" disabled="@(!PuedeEscribir)">Crear ticket</button>
+        <label class="casilla"><input type="checkbox" @bind="asignarme" /> Asignármelo</label>
+        <button type="submit" class="boton">Crear ticket</button>
     </form>
 </EstadoPagina>
 
@@ -52,6 +51,7 @@
     private string titulo = "";
     private string descripcion = "";
     private string etiquetas = "";
+    private bool asignarme;
 
     [SupplyParameterFromQuery] public string? Proyecto { get; set; }
 
@@ -65,7 +65,8 @@
     private Task CrearAsync() => Ejecutar(async () =>
     {
         var datos = new CrearTicketSolicitud(
-            clave, tipo, titulo, descripcion, prioridad, Formato.Etiquetas(etiquetas));
+            clave, tipo, titulo, descripcion, prioridad, Formato.Etiquetas(etiquetas),
+            asignarme ? "yo" : null);
         var creado = await Api.CrearTicketAsync(datos);
         Navegacion.NavigateTo($"/tickets/{creado.Clave}");
     });
