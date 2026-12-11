@@ -20,6 +20,7 @@ constructor.Services
     .AddMcpServer()
     .WithStdioServerTransport()
     .WithTools<HerramientasConsulta>()
+    .WithTools<HerramientasCambio>()
     .WithRequestFilters(filtros => filtros.AddCallToolFilter(FiltroErrores.Aplicar));
 
 await constructor.Build().RunAsync();

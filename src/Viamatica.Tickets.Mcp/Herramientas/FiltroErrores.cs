@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
@@ -19,11 +20,15 @@ public static class FiltroErrores
             }
             catch (ErrorTickets error)
             {
-                return new CallToolResult
-                {
-                    IsError = true,
-                    Content = [new TextContentBlock { Text = error.Message }]
-                };
+                return Fallo(error.Message);
+            }
+            catch (JsonException)
+            {
+                // El SDK no pudo convertir un argumento; la respuesta ilegible la atrapa ClienteTickets.
+                return Fallo("Un parámetro tiene un valor no válido. Usa uno de los que admite la herramienta.");
             }
         };
+
+    private static CallToolResult Fallo(string mensaje) =>
+        new() { IsError = true, Content = [new TextContentBlock { Text = mensaje }] };
 }

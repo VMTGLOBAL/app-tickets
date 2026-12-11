@@ -15,6 +15,25 @@ public static class Formato
             : string.Join('\n', tickets.Select(t =>
                 $"- {t.Clave} · {t.Prioridad} · {t.Tipo} · {t.Estado} · {t.Titulo}"));
 
+    public static string Pagina(PaginaTickets pagina)
+    {
+        var lista = Lista(pagina.Elementos, "No hay tickets que cumplan esos filtros.");
+        return pagina.Total > pagina.Elementos.Count
+            ? $"{lista}\n\nSe muestran {pagina.Elementos.Count} de {pagina.Total}: afina los filtros."
+            : lista;
+    }
+
+    /// <summary>Respuesta de una escritura: qué pasó, cómo quedó y qué se puede hacer ahora.</summary>
+    public static string Cambio(string hecho, TicketDetalle ticket)
+    {
+        var texto = new StringBuilder();
+        texto.AppendLine(hecho);
+        texto.AppendLine(
+            $"{ticket.Clave} · {ticket.Prioridad} · {ticket.Tipo} · {ticket.Estado} · {ticket.Titulo}");
+        Transiciones(texto, ticket.TransicionesDisponibles);
+        return texto.ToString().TrimEnd();
+    }
+
     public static string Detalle(TicketDetalle ticket)
     {
         var texto = new StringBuilder();
