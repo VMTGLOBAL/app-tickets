@@ -1,0 +1,24 @@
+@if (Persona is null)
+{
+    <span class="responsable suave">Sin responsable</span>
+}
+else
+{
+    <span class="responsable" title="@Persona.Nombre">
+        <span class="avatar" aria-hidden="true">@Formato.Iniciales(Persona.Nombre)</span>
+        <span class="@(ConNombre ? null : "solo-lector")">
+            @if (!ConNombre)
+            {
+                @("Responsable: ")
+            }
+            @Persona.Nombre
+        </span>
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired] public PersonaDto? Persona { get; set; }
+
+    /// <summary>Con el nombre a la vista; si no, queda solo para el lector de pantalla.</summary>
+    [Parameter] public bool ConNombre { get; set; }
+}

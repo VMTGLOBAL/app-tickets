@@ -1,10 +1,15 @@
 @inherits LayoutComponentBase
 
-<header class="cabecera">
-    <a class="marca" href="">VIAMATICA Tickets</a>
-    <MenuSesion />
-</header>
+<div class="app">
+    <MenuLateral />
 
-<main class="contenido">
-    @Body
-</main>
+    <div class="principal">
+        <header class="barra-superior">
+            <MenuSesion />
+        </header>
+
+        <main class="contenido">
+            @Body
+        </main>
+    </div>
+</div>

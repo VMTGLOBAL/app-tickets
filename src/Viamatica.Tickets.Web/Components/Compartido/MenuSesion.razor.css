@@ -1,19 +1,33 @@
-.navegacion,
 .persona {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: 0.5rem 1rem;
+    padding: 0.75rem 0;
 }
 
-/* Los enlaces los dibuja NavLink, por eso ::deep. */
-.navegacion ::deep a,
+/* El enlace lo dibuja NavLink, por eso ::deep. */
 .persona ::deep a {
-    color: var(--blanco);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--texto);
+    text-decoration: none;
 }
 
-.navegacion ::deep a.active,
 .persona ::deep a.active {
-    color: var(--cian);
+    color: var(--navy);
     font-weight: bold;
+}
+
+.persona ::deep .avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    color: var(--blanco);
+    background: var(--azul);
+    font-size: 0.85rem;
 }

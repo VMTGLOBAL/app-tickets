@@ -5,7 +5,9 @@
 
 <h1>@(proyecto?.Nombre ?? Clave)</h1>
 <NavegacionProyecto Clave="@Clave" />
-<FiltrosBasicos Filtro="filtro" FiltroChanged="FiltrarAsync" Usuarios="usuarios" />
+<FiltrosBasicos Filtro="filtro" FiltroChanged="FiltrarAsync" Usuarios="usuarios">
+    <LeyendaTipos />
+</FiltrosBasicos>
 
 <EstadoPagina Cargando="Cargando" Error="@Error" Vacio="tablero is null">
     <div class="tablero">
@@ -13,8 +15,11 @@
         {
             <section class="columna" aria-label="@columna.Estado" @key="columna.Estado"
                      @ondragover:preventDefault @ondrop:preventDefault @ondrop="() => SoltarAsync(columna.Estado)">
-                <h2>@columna.Estado (@columna.Tickets.Count)</h2>
-                <InsigniaCategoria Categoria="columna.Categoria" />
+                <header class="cabecera-columna">
+                    <h2>@columna.Estado</h2>
+                    <span class="contador">@columna.Tickets.Count<span class="solo-lector"> tickets</span></span>
+                    <InsigniaCategoria Categoria="columna.Categoria" />
+                </header>
                 @if (columna.Tickets.Count == 0)
                 {
                     <p class="suave">Sin tickets.</p>

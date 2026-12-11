@@ -1,0 +1,6 @@
+<ul class="leyenda" aria-label="Colores por tipo de ticket">
+    @foreach (var tipo in Enum.GetValues<TipoTicket>())
+    {
+        <li><PuntoTipo Tipo="tipo" /> @Formato.Texto(tipo)</li>
+    }
+</ul>

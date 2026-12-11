@@ -1,0 +1,23 @@
+.leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--texto-suave);
+    font-size: 0.9rem;
+}
+
+li {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+/* En la fila de filtros, la leyenda queda al extremo derecho. */
+@media (min-width: 600px) {
+    .leyenda {
+        margin-left: auto;
+    }
+}

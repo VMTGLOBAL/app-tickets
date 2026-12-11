@@ -6,6 +6,20 @@
     list-style: none;
 }
 
-.menu-transiciones > .boton {
-    margin-top: 0.4rem;
+.disparador {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 1.75rem;
+    padding: 0;
+    color: var(--texto);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    cursor: pointer;
+}
+
+.disparador:hover,
+.disparador[aria-expanded="true"] {
+    background: var(--gris);
 }

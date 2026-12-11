@@ -1,31 +1,54 @@
 /* Primero para celular: las columnas van una debajo de otra. */
 .tablero {
     display: grid;
-    gap: 0.75rem;
+    gap: 1rem;
     align-items: start;
 }
 
 .columna {
     display: grid;
     align-content: start;
-    gap: 0.5rem;
-    padding: 0.75rem;
+    gap: 1rem;
+    padding: 1.25rem;
     background: var(--gris);
-    border-radius: 6px;
+    border-radius: 0.625rem;
 }
 
-.columna h2 {
+.cabecera-columna {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.cabecera-columna h2 {
     margin: 0;
+    overflow-wrap: anywhere;
 }
 
-.columna ::deep .insignia {
-    justify-self: start;
+.contador {
+    min-width: 1.6rem;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: var(--blanco);
+    color: var(--texto-suave);
+    text-align: center;
+}
+
+/* La insignia es otro componente: se lleva al extremo derecho de la cabecera. */
+.cabecera-columna ::deep .insignia {
+    margin-left: auto;
+}
+
+.columna > p {
+    margin: 0;
 }
 
 @media (min-width: 900px) {
     .tablero {
         grid-auto-flow: column;
-        grid-auto-columns: minmax(14rem, 1fr);
+        grid-auto-columns: minmax(16rem, 22.5rem);
+        gap: 1.5rem;
         overflow-x: auto;
         padding-bottom: 0.5rem;
     }
