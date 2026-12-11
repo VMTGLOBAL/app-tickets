@@ -29,13 +29,6 @@
     letter-spacing: 0.04em;
 }
 
-.punto {
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 50%;
-    background: var(--azul);
-}
-
 h3 {
     font-size: 1.15rem;
     line-height: 1.25;

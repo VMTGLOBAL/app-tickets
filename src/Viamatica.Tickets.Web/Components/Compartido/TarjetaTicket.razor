@@ -1,7 +1,7 @@
 <article class="tarjeta tarjeta-ticket" draggable="true"
          @ondragstart="() => AlArrastrar.InvokeAsync(Ticket)" @ondragend="() => AlTerminarArrastre.InvokeAsync()">
     <p class="meta">
-        <span class="tipo"><span class="punto" aria-hidden="true"></span>@Formato.Texto(Ticket.Tipo)</span>
+        <span class="tipo"><PuntoTipo Tipo="Ticket.Tipo" />@Formato.Texto(Ticket.Tipo)</span>
         <a href="@($"/tickets/{Ticket.Clave}")">@Ticket.Clave</a>
     </p>
     @* Va aquí, y no al final, para que el foco siga el mismo orden que se ve. *@

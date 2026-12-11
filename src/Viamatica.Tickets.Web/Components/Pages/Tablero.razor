@@ -5,7 +5,9 @@
 
 <h1>@(proyecto?.Nombre ?? Clave)</h1>
 <NavegacionProyecto Clave="@Clave" />
-<FiltrosBasicos Filtro="filtro" FiltroChanged="FiltrarAsync" Usuarios="usuarios" />
+<FiltrosBasicos Filtro="filtro" FiltroChanged="FiltrarAsync" Usuarios="usuarios">
+    <LeyendaTipos />
+</FiltrosBasicos>
 
 <EstadoPagina Cargando="Cargando" Error="@Error" Vacio="tablero is null">
     <div class="tablero">

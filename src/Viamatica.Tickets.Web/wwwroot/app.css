@@ -28,6 +28,12 @@
     --categoria-porhacer: #4A5568;
     --categoria-encurso: #0B5F8A;
     --categoria-hecho: #1E6B3A;
+
+    /* Punto de cada tipo de ticket; siempre va junto al nombre del tipo. */
+    --tipo-error: #B4231F;
+    --tipo-tarea: #2F5496;
+    --tipo-historia: #7A3E9D;
+    --tipo-mejora: #C77700;
 }
 
 * {
@@ -279,6 +285,21 @@ dd {
 .categoria-porhacer { color: var(--categoria-porhacer); }
 .categoria-encurso { color: var(--categoria-encurso); }
 .categoria-hecho { color: var(--categoria-hecho); }
+
+/* Un tipo sin color propio sale en azul. */
+.punto-tipo {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--azul);
+}
+
+.punto-tipo.tipo-error { background: var(--tipo-error); }
+.punto-tipo.tipo-tarea { background: var(--tipo-tarea); }
+.punto-tipo.tipo-historia { background: var(--tipo-historia); }
+.punto-tipo.tipo-mejora { background: var(--tipo-mejora); }
 
 @media (min-width: 700px) {
     .contenido {
