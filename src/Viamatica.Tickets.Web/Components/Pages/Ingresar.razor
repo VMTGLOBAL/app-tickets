@@ -1,0 +1,48 @@
+@page "/ingresar"
+@inherits PaginaBase
+
+<PageTitle>Ingresar</PageTitle>
+
+<h1>Ingresar</h1>
+
+<EstadoPagina Cargando="Cargando">
+    @if (Error is not null)
+    {
+        <p class="mensaje error" role="alert">@Error</p>
+    }
+    <form class="formulario" @onsubmit="IngresarAsync">
+        <label>Alias <input autocomplete="username" @bind="alias" /></label>
+        <label>Clave <input type="password" autocomplete="current-password" @bind="clave" /></label>
+        <button type="submit" class="boton">Ingresar</button>
+    </form>
+</EstadoPagina>
+
+@code {
+    private string alias = "";
+    private string clave = "";
+
+    [SupplyParameterFromQuery] public string? Volver { get; set; }
+
+    protected override bool EsPublica => true;
+
+    protected override Task CargarAsync()
+    {
+        if (Sesion.Usuario is not null) Continuar();
+        return Task.CompletedTask;
+    }
+
+    private Task IngresarAsync() => Ejecutar(async () =>
+    {
+        var ingreso = await Api.IngresarAsync(new IngresarSolicitud(alias.Trim(), clave));
+        clave = "";
+        await Sesion.IniciarAsync(ingreso);
+        Continuar();
+    });
+
+    // Solo se vuelve a páginas de esta web: un enlace ajeno en «volver» se ignora.
+    private void Continuar()
+    {
+        var destino = Navegacion.ToAbsoluteUri(Volver ?? "/").AbsoluteUri;
+        Navegacion.NavigateTo(destino.StartsWith(Navegacion.BaseUri, StringComparison.Ordinal) ? destino : "/");
+    }
+}

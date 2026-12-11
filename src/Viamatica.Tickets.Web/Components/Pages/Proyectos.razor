@@ -1,15 +1,14 @@
-@page "/"
+@page "/proyectos"
 @inherits PaginaBase
 
-<PageTitle>VIAMATICA Tickets</PageTitle>
+<PageTitle>Proyectos</PageTitle>
 
 <h1>Proyectos</h1>
-<AvisoSinActor Mostrar="!PuedeEscribir" />
 
 <EstadoPagina Cargando="Cargando" Error="@Error" Vacio="proyectos is null">
     @if (proyectos!.Count == 0)
     {
-        <p class="mensaje">Todavía no hay proyectos. Crea el primero.</p>
+        <p class="mensaje">Todavía no hay proyectos.</p>
     }
     <ul class="rejilla">
         @foreach (var proyecto in proyectos)
@@ -33,25 +32,28 @@
         }
     </ul>
 
-    <details class="bloque">
-        <summary>Crear proyecto</summary>
-        <form class="formulario" @onsubmit="CrearAsync">
-            <label>Clave (de 2 a 10 letras mayúsculas) <input @bind="clave" maxlength="10" /></label>
-            <label>Nombre <input @bind="nombre" /></label>
-            <label>Descripción <textarea maxlength="@Formato.MaximoCampo" rows="3" @bind="descripcion"></textarea></label>
-            <label>
-                Líder
-                <select @bind="lider">
-                    <option value="">Elige un usuario</option>
-                    @foreach (var usuario in usuarios)
-                    {
-                        <option value="@usuario.Alias">@usuario.Nombre</option>
-                    }
-                </select>
-            </label>
-            <button type="submit" class="boton" disabled="@(!PuedeEscribir)">Crear proyecto</button>
-        </form>
-    </details>
+    @if (EsAdministrador)
+    {
+        <details class="bloque">
+            <summary>Crear proyecto</summary>
+            <form class="formulario" @onsubmit="CrearAsync">
+                <label>Clave (de 2 a 10 letras mayúsculas) <input @bind="clave" maxlength="10" /></label>
+                <label>Nombre <input @bind="nombre" /></label>
+                <label>Descripción <textarea maxlength="@Formato.MaximoCampo" rows="3" @bind="descripcion"></textarea></label>
+                <label>
+                    Líder
+                    <select @bind="lider">
+                        <option value="">Elige un usuario</option>
+                        @foreach (var usuario in usuarios)
+                        {
+                            <option value="@usuario.Alias">@usuario.Nombre</option>
+                        }
+                    </select>
+                </label>
+                <button type="submit" class="boton">Crear proyecto</button>
+            </form>
+        </details>
+    }
 </EstadoPagina>
 
 @code {
@@ -65,7 +67,7 @@
     protected override async Task CargarAsync()
     {
         proyectos = await Api.ListarProyectosAsync();
-        usuarios = await Api.ListarUsuariosAsync();
+        if (EsAdministrador) usuarios = await Api.ListarUsuariosAsync();
     }
 
     private Task CrearAsync() => Ejecutar(async () =>

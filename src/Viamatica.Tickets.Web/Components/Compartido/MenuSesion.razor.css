@@ -1,0 +1,19 @@
+.navegacion,
+.persona {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+
+/* Los enlaces los dibuja NavLink, por eso ::deep. */
+.navegacion ::deep a,
+.persona ::deep a {
+    color: var(--blanco);
+}
+
+.navegacion ::deep a.active,
+.persona ::deep a.active {
+    color: var(--cian);
+    font-weight: bold;
+}

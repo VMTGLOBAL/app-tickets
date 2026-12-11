@@ -36,19 +36,7 @@
         @foreach (var ticket in pagina.Elementos)
         {
             <li class="tarjeta" @key="ticket.Clave">
-                <a href="@($"/tickets/{ticket.Clave}")">@ticket.Clave · @ticket.Titulo</a>
-                <p class="suave">
-                    @Formato.Texto(ticket.Tipo) · @(ticket.Responsable?.Nombre ?? "Sin responsable") ·
-                    actualizado el @Formato.Fecha(ticket.ActualizadoEl)
-                </p>
-                <p class="acciones">
-                    <InsigniaCategoria Categoria="ticket.Categoria" Texto="@ticket.Estado" />
-                    <InsigniaPrioridad Prioridad="ticket.Prioridad" />
-                    @foreach (var nombre in ticket.Etiquetas)
-                    {
-                        <span class="etiqueta">@nombre</span>
-                    }
-                </p>
+                <FilaTicket Ticket="ticket" />
             </li>
         }
     </ul>

@@ -1,0 +1,27 @@
+@page "/"
+@inherits PaginaBase
+
+<PageTitle>Mis tickets</PageTitle>
+
+<h1>Mis tickets</h1>
+
+<EstadoPagina Cargando="Cargando" Error="@Error" Vacio="tickets is null">
+    @if (tickets!.Count == 0)
+    {
+        <p class="mensaje">No tienes tickets pendientes. <a href="proyectos">Ver los proyectos</a>.</p>
+    }
+    <ul class="filas">
+        @foreach (var ticket in tickets)
+        {
+            <li class="tarjeta" @key="ticket.Clave">
+                <FilaTicket Ticket="ticket" />
+            </li>
+        }
+    </ul>
+</EstadoPagina>
+
+@code {
+    private List<TicketResumen>? tickets;
+
+    protected override async Task CargarAsync() => tickets = await Api.MisTicketsAsync();
+}

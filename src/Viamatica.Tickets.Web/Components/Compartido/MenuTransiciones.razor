@@ -2,7 +2,7 @@
     @if (Desplegable)
     {
         <button type="button" class="boton secundario" aria-expanded="@(Abierto ? "true" : "false")"
-                aria-label="Mover @Clave" disabled="@Deshabilitado" @onclick="AlAlternar">
+                aria-label="Mover @Clave" @onclick="AlAlternar">
             Mover
         </button>
     }
@@ -22,7 +22,7 @@
                 @foreach (var transicion in Transiciones)
                 {
                     <li>
-                        <button type="button" class="boton secundario" disabled="@Deshabilitado"
+                        <button type="button" class="boton secundario"
                                 @onclick="() => AlElegir.InvokeAsync(transicion)">
                             @transicion.Nombre (pasa a @transicion.EstadoDestino)
                         </button>
@@ -38,7 +38,6 @@
     [Parameter] public IReadOnlyList<TransicionDisponible>? Transiciones { get; set; }
     [Parameter] public bool Desplegable { get; set; }
     [Parameter] public bool Abierto { get; set; }
-    [Parameter] public bool Deshabilitado { get; set; }
     [Parameter] public EventCallback AlAlternar { get; set; }
     [Parameter] public EventCallback<TransicionDisponible> AlElegir { get; set; }
 }

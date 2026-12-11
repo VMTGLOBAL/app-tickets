@@ -5,7 +5,6 @@
 
 <h1>@(proyecto?.Nombre ?? Clave)</h1>
 <NavegacionProyecto Clave="@Clave" />
-<AvisoSinActor Mostrar="!PuedeEscribir" />
 <FiltrosBasicos Filtro="filtro" FiltroChanged="FiltrarAsync" Usuarios="usuarios" />
 
 <EstadoPagina Cargando="Cargando" Error="@Error" Vacio="tablero is null">
@@ -22,7 +21,7 @@
                 }
                 @foreach (var ticket in columna.Tickets)
                 {
-                    <TarjetaTicket @key="ticket.Clave" Ticket="ticket" Deshabilitado="!PuedeEscribir"
+                    <TarjetaTicket @key="ticket.Clave" Ticket="ticket"
                                    MenuAbierto="menuDe == ticket.Clave" Transiciones="opciones"
                                    AlArrastrar="t => arrastrado = t" AlTerminarArrastre="() => arrastrado = null"
                                    AlAlternarMenu="AlternarMenuAsync"
@@ -36,7 +35,7 @@
 @if (pendiente is { } paso)
 {
     <DialogoTransicion Clave="@paso.Clave" Transicion="paso.Transicion" Error="@errorDialogo"
-                       Deshabilitado="!PuedeEscribir" AlConfirmar="s => ConfirmarAsync(paso.Clave, s)"
+                       AlConfirmar="s => ConfirmarAsync(paso.Clave, s)"
                        AlCancelar="() => pendiente = null" />
 }
 
@@ -97,7 +96,7 @@
     {
         var ticket = arrastrado;
         arrastrado = null;
-        if (ticket is null || ticket.Estado == estado || !PuedeEscribir) return;
+        if (ticket is null || ticket.Estado == estado) return;
 
         List<TransicionDisponible> disponibles = [];
         if (!await Ejecutar(async () => disponibles = await Api.ListarTransicionesAsync(ticket.Clave))) return;

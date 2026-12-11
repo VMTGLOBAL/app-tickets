@@ -3,15 +3,19 @@ using Viamatica.Tickets.Web.Servicios;
 
 namespace Viamatica.Tickets.Web.Components;
 
-/// <summary>Carga, errores de la API y aviso de cambio de usuario, para páginas y piezas que leen datos.</summary>
+/// <summary>Sesión, carga y errores de la API, para páginas y piezas que leen datos.</summary>
 public abstract class PaginaBase : ComponentBase, IDisposable
 {
     [Inject] protected ApiCliente Api { get; set; } = default!;
     [Inject] protected SesionActual Sesion { get; set; } = default!;
+    [Inject] protected NavigationManager Navegacion { get; set; } = default!;
 
     protected string? Error { get; set; }
     protected bool Cargando { get; private set; } = true;
-    protected bool PuedeEscribir => Sesion.Alias is not null;
+    protected bool EsAdministrador => Sesion.Usuario?.EsAdministrador == true;
+
+    /// <summary>Se puede ver sin haber ingresado.</summary>
+    protected virtual bool EsPublica => false;
 
     protected virtual Task CargarAsync() => Task.CompletedTask;
 
@@ -20,6 +24,13 @@ public abstract class PaginaBase : ComponentBase, IDisposable
     protected override async Task OnParametersSetAsync()
     {
         Cargando = true;
+        await Sesion.RestaurarAsync();
+        if (!EsPublica && Sesion.Usuario is null)
+        {
+            IrAIngresar();
+            return;
+        }
+
         await Ejecutar(CargarAsync);
         Cargando = false;
     }
@@ -32,6 +43,12 @@ public abstract class PaginaBase : ComponentBase, IDisposable
             await accion();
             return true;
         }
+        catch (ErrorApi error) when (error.SinSesion && !EsPublica)
+        {
+            await Sesion.CerrarAsync();
+            IrAIngresar();
+            return false;
+        }
         catch (ErrorApi error)
         {
             Error = error.Message;
@@ -43,6 +60,12 @@ public abstract class PaginaBase : ComponentBase, IDisposable
     {
         Sesion.Cambio -= AlCambiarSesion;
         GC.SuppressFinalize(this);
+    }
+
+    private void IrAIngresar()
+    {
+        var actual = "/" + Navegacion.ToBaseRelativePath(Navegacion.Uri);
+        Navegacion.NavigateTo($"ingresar?volver={Uri.EscapeDataString(actual)}");
     }
 
     private void AlCambiarSesion() => _ = InvokeAsync(StateHasChanged);
