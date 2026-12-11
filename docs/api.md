@@ -100,7 +100,7 @@ Las respuestas nombran a las personas por alias y nombre, y a los estados por no
 
 ## 5. Preparada para MCP
 
-El servidor MCP se construye aparte, siguiendo `plan/02-construir-mcp-tickets.md`. Cada persona lo configura con su token personal, así que el agente actúa a nombre de ella. Cada herramienta es una llamada:
+El servidor MCP está en `src/Viamatica.Tickets.Mcp` y se construyó siguiendo `plan/02-construir-mcp-tickets.md`. Cada persona lo configura con su token personal, así que el agente actúa a nombre de ella. Cada herramienta es una llamada:
 
 | Herramienta | Llamada |
 |---|---|

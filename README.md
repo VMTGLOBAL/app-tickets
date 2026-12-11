@@ -4,13 +4,12 @@ Gestor de tickets inspirado en Jira, hecho con .NET 10: API con Minimal API y EF
 
 ## Qué hace y qué no hace
 
-Maneja proyectos, un flujo de estados por proyecto, tickets, comentarios, historial, etiquetas y un tablero Kanban.
+Maneja proyectos, un flujo de estados por proyecto, tickets, comentarios, historial, etiquetas y un tablero Kanban. Cada persona ingresa con su alias y su clave, y hay dos niveles: miembro y administrador.
 
 No hace lo siguiente:
 
-- **No tiene inicio de sesión.** Las lecturas son abiertas. En las escrituras, la web elige con qué usuario actuar y las integraciones se identifican con una clave de API. Con la configuración por defecto, quien pueda llegar a la API puede escribir a nombre de cualquier usuario: es una comodidad de demostración.
 - **No envía correos ni adjunta archivos.**
-- No incluye sprints, backlog ni el servidor MCP.
+- No incluye sprints ni backlog.
 
 ## Requisitos
 
@@ -154,32 +153,54 @@ Si la base no existe, la API intenta crearla, y para eso el usuario necesita per
 
 ## Cómo identificar quién actúa
 
-Toda escritura necesita una de estas dos cabeceras. Sin un usuario válido, la API responde 401. Si llegan las dos, manda `X-Api-Key`, aunque la clave no sirva.
+Toda llamada a la API, de lectura o de escritura, lleva un token en la cabecera `Authorization: Bearer <token>`. La única ruta sin token es `POST /api/acceso/ingresar`.
 
-| Cabecera | Quién la usa | Valor |
+| Token | Cómo se obtiene | Quién lo usa |
 |---|---|---|
-| `X-Api-Key` | Integraciones, como un servidor MCP | Una clave configurada en `Integraciones:Claves`. |
-| `X-Usuario` | La web | El alias de un usuario activo. |
+| De sesión | Al ingresar con alias y clave. Vence a las 12 horas. | La web. |
+| Personal | En la web, en Perfil → Tokens personales. No vence; su dueño lo revoca. | Integraciones, como el servidor MCP. |
 
-### Crear una clave de API
+Lo que se hace con un token queda a nombre de su dueño, y el nombre del token queda como vía en el historial y en los comentarios. El detalle está en `docs/api.md`.
 
-Cada clave se guarda en `Integraciones:Claves:<alias>`, donde `<alias>` es un usuario **activo** de tipo **Integracion**. Los datos de ejemplo traen uno: `claude`.
+## Servidor MCP
+
+`src/Viamatica.Tickets.Mcp` conecta Claude con los tickets a través de la API, que debe estar en marcha. Claude Code lo arranca como un proceso local (stdio) y todo lo que haga queda a nombre de quien sea dueño del token.
+
+| Tipo | Qué ofrece |
+|---|---|
+| Herramientas de consulta | `mis_tickets`, `buscar_tickets`, `ver_ticket` |
+| Herramientas que escriben | `crear_ticket`, `comentar_ticket`, `tomar_ticket`, `cambiar_estado` |
+| Recursos | `tickets://proyectos`, `tickets://proyectos/{clave}/flujo`, `tickets://ticket/{clave}` |
+| Prompts | `atender_ticket`, `reportar_error` |
+
+### Variables de entorno
+
+| Variable | Uso |
+|---|---|
+| `TICKETS_TOKEN` | Obligatoria. Tu token personal: se crea en la web, en Perfil → Tokens personales. |
+| `TICKETS_API_URL` | Opcional. Base de la API; por defecto `http://localhost:5180`. |
+| `TICKETS_MCP_DLL` | Ruta completa del servidor publicado. La usa `.mcp.json` para arrancarlo. |
+
+El token es un secreto: guárdalo en una variable de entorno, nunca en `.mcp.json` ni en otro archivo del repositorio.
+
+### Publicar
 
 ```powershell
-dotnet user-secrets set "Integraciones:Claves:claude" "<clave-larga-y-aleatoria>" --project src/Viamatica.Tickets.Api
+dotnet publish src/Viamatica.Tickets.Mcp -c Release -o publicado/mcp-tickets
 ```
 
-La integración envía la clave en la cabecera `X-Api-Key`, y sus cambios aparecen en el historial a nombre de ese usuario:
+Después define las variables de tu usuario, abre una terminal nueva y arranca Claude Code:
 
 ```powershell
-$cabeceras = @{ 'X-Api-Key' = '<tu-clave-de-api>' }
-$cuerpo = @{ texto = 'Comentario de prueba' } | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri 'http://localhost:5180/api/tickets/<clave-del-ticket>/comentarios' -Headers $cabeceras -ContentType 'application/json' -Body $cuerpo
+[Environment]::SetEnvironmentVariable('TICKETS_MCP_DLL', "$PWD\publicado\mcp-tickets\Viamatica.Tickets.Mcp.dll", 'User')
+[Environment]::SetEnvironmentVariable('TICKETS_TOKEN', (Read-Host 'Pega tu token'), 'User')
 ```
 
-### `X-Usuario` y `Acceso:PermitirCabeceraUsuario`
+Si al volver a publicar un archivo está en uso, desactiva el servidor `tickets` con `/mcp` y publica otra vez.
 
-`X-Usuario` no pide ninguna prueba de identidad. La API la acepta solo si `Acceso:PermitirCabeceraUsuario` es `true`, que es el valor de `appsettings.json`. En una instalación compartida conviene ponerlo en `false`: entonces solo se puede escribir con una clave de API, y la web, que usa `X-Usuario`, queda sin poder escribir.
+### Conectarlo desde otro repositorio
+
+Copia `.mcp.json` en la raíz del otro repositorio. No tiene secretos ni rutas: toma todo de las variables de entorno. Al abrir Claude Code allí, aprueba el servidor y comprueba con `/mcp` que está conectado.
 
 ## Datos de ejemplo
 
@@ -210,19 +231,20 @@ El asterisco incluye los archivos auxiliares que SQLite puede dejar junto a `tic
 | `src/Viamatica.Tickets.Dominio` | Entidades, reglas de negocio, puertos, servicios y DTO compartidos. |
 | `src/Viamatica.Tickets.Api` | Minimal API y adaptadores de EF Core. |
 | `src/Viamatica.Tickets.Web` | Web en Blazor Server. |
+| `src/Viamatica.Tickets.Mcp` | Servidor MCP por stdio sobre la API. |
 | `tests/Viamatica.Tickets.Pruebas` | Pruebas con xUnit sobre el Dominio. |
 | `data/` | Semillas: usuarios ficticios y un proyecto de ejemplo. |
 | `docs/modelo-de-dominio.md` | Entidades, reglas de negocio y evaluación frente a Jira. |
 | `docs/api.md` | Contrato HTTP y cómo se identifica quien actúa. |
 | `scripts/` | Script del esquema compartido en PostgreSQL. |
 | `plan/` | Instrucciones de consola y encargo de construcción por fases. |
-| `CLAUDE.md` y `src/*/CLAUDE.md` | Instrucciones para Claude Code: generales, del Dominio, de la API y de la web. |
+| `CLAUDE.md` y `src/*/CLAUDE.md` | Instrucciones para Claude Code: generales, del Dominio, de la API, de la web y del servidor MCP. |
 | `.claude/rules/` | Reglas por ruta: backend y SOLID, base de datos, pruebas y estilos. |
 | `.claude/hooks/` | Hooks guardianes que bloquean comandos destructivos y el push a `main`. |
 | `.claude/agents/` y `.claude/skills/` | Subagente `revisor-calidad` y skill `/verificar`. |
 
 ## Arquitectura en una línea
 
-Hexagonal: `Web → Dominio ← Api`. El Dominio define las reglas y los puertos; la API los implementa con EF Core y publica las rutas; la web habla con la API solo por HTTP.
+Hexagonal: `Web → Dominio ← Api`. El Dominio define las reglas y los puertos; la API los implementa con EF Core y publica las rutas; la web habla con la API solo por HTTP, igual que el servidor MCP (`Mcp → Dominio`).
 
 La construcción por fases con Claude Code se explica en `plan/00-instrucciones-consola.md`.

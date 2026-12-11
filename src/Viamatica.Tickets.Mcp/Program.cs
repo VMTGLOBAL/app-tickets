@@ -4,6 +4,8 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Viamatica.Tickets.Mcp;
 using Viamatica.Tickets.Mcp.Herramientas;
+using Viamatica.Tickets.Mcp.Prompts;
+using Viamatica.Tickets.Mcp.Recursos;
 
 var constructor = Host.CreateApplicationBuilder(args);
 
@@ -21,16 +23,19 @@ constructor.Services
     .WithStdioServerTransport()
     .WithTools<HerramientasConsulta>()
     .WithTools<HerramientasCambio>()
-    .WithRequestFilters(filtros => filtros.AddCallToolFilter(FiltroErrores.Aplicar));
+    .WithResources<RecursosTickets>()
+    .WithPrompts<PromptsTickets>()
+    .WithRequestFilters(filtros => filtros
+        .AddCallToolFilter(FiltroErrores.Aplicar)
+        .AddReadResourceFilter(FiltroErroresRecursos.Aplicar));
 
 await constructor.Build().RunAsync();
 
 static HttpClient CrearHttp(string? urlBase, string? token)
 {
-    var url = string.IsNullOrWhiteSpace(urlBase) ? "http://localhost:5180" : urlBase.Trim();
     var http = new HttpClient
     {
-        BaseAddress = new Uri($"{url.TrimEnd('/')}/api/"),
+        BaseAddress = DireccionApi(urlBase),
         Timeout = TimeSpan.FromSeconds(30)
     };
 
@@ -41,4 +46,21 @@ static HttpClient CrearHttp(string? urlBase, string? token)
     }
 
     return http;
+}
+
+// Devuelve null si la dirección no sirve: el servidor arranca y ClienteTickets lo explica.
+static Uri? DireccionApi(string? urlBase)
+{
+    var url = string.IsNullOrWhiteSpace(urlBase) ? "http://localhost:5180" : urlBase.Trim().TrimEnd('/');
+
+    // docs/api.md llama «base» a la dirección con /api: se admite de las dos formas.
+    if (url.EndsWith("/api", StringComparison.OrdinalIgnoreCase))
+    {
+        url = url[..^4];
+    }
+
+    return Uri.TryCreate($"{url}/api/", UriKind.Absolute, out var direccion)
+        && (direccion.Scheme == Uri.UriSchemeHttp || direccion.Scheme == Uri.UriSchemeHttps)
+            ? direccion
+            : null;
 }

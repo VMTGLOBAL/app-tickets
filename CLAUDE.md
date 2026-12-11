@@ -23,10 +23,11 @@ Para ingresar hace falta `data/privado/`: cópiala de `data/privado.ejemplo/`. N
 - `src/Viamatica.Tickets.Dominio`: entidades, reglas de negocio, puertos, servicios de caso de uso y DTO compartidos (`Contratos.cs`).
 - `src/Viamatica.Tickets.Api`: Minimal API (`Endpoints/`), registro de módulos (`Modulo*.cs`) y adaptadores de EF Core (`Datos/`).
 - `src/Viamatica.Tickets.Web`: Blazor Server; habla con la API solo por HTTP.
+- `src/Viamatica.Tickets.Mcp`: servidor MCP por stdio; habla con la API solo por HTTP.
 - `tests/Viamatica.Tickets.Pruebas`: xUnit sobre el Dominio, con repositorios en memoria.
 - `data/`: semillas JSON que la API carga en el primer arranque.
 - `docs/modelo-de-dominio.md` y `docs/api.md`: fuente de verdad del modelo y del contrato HTTP.
-- Dependencias: Web → Dominio ← Api. Web y Api no se referencian entre sí.
+- Dependencias: Web → Dominio ← Api y Mcp → Dominio. Web, Api y Mcp no se referencian entre sí.
 
 ## Arquitectura
 - Hexagonal. El Dominio no depende de infraestructura: lo que necesita persistencia lo pide por un puerto (`IRepositorio<Concepto>`), y la Api lo implementa con un adaptador (`Repositorio<Concepto>Ef`).

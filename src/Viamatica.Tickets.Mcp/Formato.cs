@@ -8,6 +8,7 @@ namespace Viamatica.Tickets.Mcp;
 public static class Formato
 {
     private const int ComentariosVisibles = 5;
+    private const int LargoEnHistorial = 120;
 
     public static string Lista(IReadOnlyList<TicketResumen> tickets, string avisoSiVacia) =>
         tickets.Count == 0
@@ -34,16 +35,54 @@ public static class Formato
         return texto.ToString().TrimEnd();
     }
 
-    public static string Detalle(TicketDetalle ticket)
+    public static string Proyectos(IReadOnlyList<ProyectoResumen> proyectos) =>
+        proyectos.Count == 0
+            ? "No hay proyectos."
+            : string.Join('\n', proyectos.Select(p =>
+                $"- {p.Clave} · {p.Nombre}{(p.Archivado ? " (archivado)" : "")} · líder {Persona(p.Lider)} · "
+                + $"por hacer {p.Conteos.PorHacer}, en curso {p.Conteos.EnCurso}, hecho {p.Conteos.Hecho}"));
+
+    public static string Flujo(string proyecto, FlujoDto flujo)
+    {
+        var texto = new StringBuilder();
+        texto.AppendLine($"# Flujo de {proyecto.Trim().ToUpperInvariant()}");
+        texto.AppendLine().AppendLine("## Estados");
+        foreach (var estado in flujo.Estados.OrderBy(e => e.Orden))
+        {
+            var inicial = estado.EsInicial ? " · inicial" : "";
+            texto.AppendLine($"- {estado.Nombre} · categoría {estado.Categoria}{inicial}");
+        }
+
+        texto.AppendLine().AppendLine("## Transiciones");
+        foreach (var transicion in flujo.Transiciones)
+        {
+            texto.AppendLine($"- {transicion.Nombre}: {transicion.Origen} → {transicion.Destino}");
+        }
+
+        return texto.ToString().TrimEnd();
+    }
+
+    /// <summary>El ticket para decidir el siguiente paso: solo los últimos comentarios.</summary>
+    public static string Detalle(TicketDetalle ticket) => Ticket(ticket, ComentariosVisibles).TrimEnd();
+
+    /// <summary>El ticket entero: todos los comentarios y el historial.</summary>
+    public static string Completo(TicketDetalle ticket)
+    {
+        var texto = new StringBuilder(Ticket(ticket, ticket.Comentarios.Count));
+        Historial(texto, ticket.Historial);
+        return texto.ToString().TrimEnd();
+    }
+
+    private static string Ticket(TicketDetalle ticket, int comentarios)
     {
         var texto = new StringBuilder();
         Cabecera(texto, ticket);
         Resolucion(texto, ticket);
         texto.AppendLine().AppendLine("## Descripción");
         texto.AppendLine(ticket.Descripcion.Length == 0 ? "(sin descripción)" : ticket.Descripcion);
-        Comentarios(texto, ticket.Comentarios);
+        Comentarios(texto, ticket.Comentarios, comentarios);
         Transiciones(texto, ticket.TransicionesDisponibles);
-        return texto.ToString().TrimEnd();
+        return texto.ToString();
     }
 
     private static void Cabecera(StringBuilder texto, TicketDetalle ticket)
@@ -70,10 +109,11 @@ public static class Formato
         texto.AppendLine($"Resolución: {ticket.Resolucion}");
     }
 
-    private static void Comentarios(StringBuilder texto, IReadOnlyList<ComentarioDto> comentarios)
+    private static void Comentarios(
+        StringBuilder texto, IReadOnlyList<ComentarioDto> comentarios, int visibles)
     {
-        texto.AppendLine().AppendLine(comentarios.Count > ComentariosVisibles
-            ? $"## Comentarios (los últimos {ComentariosVisibles} de {comentarios.Count})"
+        texto.AppendLine().AppendLine(comentarios.Count > visibles
+            ? $"## Comentarios (los últimos {visibles} de {comentarios.Count})"
             : "## Comentarios");
 
         if (comentarios.Count == 0)
@@ -82,7 +122,7 @@ public static class Formato
             return;
         }
 
-        foreach (var comentario in comentarios.OrderBy(c => c.Fecha).TakeLast(ComentariosVisibles))
+        foreach (var comentario in comentarios.OrderBy(c => c.Fecha).TakeLast(visibles))
         {
             texto.AppendLine($"**{Persona(comentario.Autor)}** · {Fecha(comentario.Fecha)} · {comentario.Via}");
             texto.AppendLine(comentario.Texto).AppendLine();
@@ -113,6 +153,30 @@ public static class Formato
             (false, true) => "exige motivo",
             _ => "no exige datos"
         };
+
+    private static void Historial(StringBuilder texto, IReadOnlyList<CambioDto> historial)
+    {
+        texto.AppendLine().AppendLine("## Historial");
+        if (historial.Count == 0)
+        {
+            texto.AppendLine("(sin cambios)");
+            return;
+        }
+
+        foreach (var cambio in historial)
+        {
+            texto.AppendLine(
+                $"- {Fecha(cambio.Fecha)} · {Persona(cambio.Autor)} · {cambio.Via} · {cambio.Campo}: "
+                + $"«{EnUnaLinea(cambio.ValorAnterior)}» → «{EnUnaLinea(cambio.ValorNuevo)}»");
+        }
+    }
+
+    /// <summary>Una descripción anterior ocupa varios párrafos y rompería la lista del historial.</summary>
+    private static string EnUnaLinea(string valor)
+    {
+        var linea = valor.ReplaceLineEndings(" ");
+        return linea.Length <= LargoEnHistorial ? linea : $"{linea[..LargoEnHistorial]}…";
+    }
 
     private static string Persona(PersonaDto persona) => $"{persona.Nombre} ({persona.Alias})";
 

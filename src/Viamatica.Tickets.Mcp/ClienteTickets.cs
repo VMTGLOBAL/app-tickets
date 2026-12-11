@@ -22,6 +22,15 @@ public sealed class ClienteTickets(HttpClient http)
     public Task<IReadOnlyList<TicketResumen>> MisTicketsAsync(CancellationToken cancelacion) =>
         LeerAsync<IReadOnlyList<TicketResumen>>("yo/tickets", cancelacion);
 
+    public Task<IReadOnlyList<ProyectoResumen>> ProyectosAsync(CancellationToken cancelacion) =>
+        LeerAsync<IReadOnlyList<ProyectoResumen>>("proyectos", cancelacion);
+
+    public Task<FlujoDto> FlujoAsync(string proyecto, CancellationToken cancelacion)
+    {
+        var clave = Segmento(proyecto, "Indica la clave del proyecto, por ejemplo VIA.");
+        return LeerAsync<FlujoDto>($"proyectos/{clave}/flujo", cancelacion);
+    }
+
     public Task<PaginaTickets> BuscarTicketsAsync(FiltroTickets filtro, CancellationToken cancelacion) =>
         LeerAsync<PaginaTickets>($"tickets{Consulta(filtro)}", cancelacion);
 
@@ -75,7 +84,7 @@ public sealed class ClienteTickets(HttpClient http)
     }
 
     private Task<T> LeerAsync<T>(string ruta, CancellationToken cancelacion) =>
-        EnviarAsync<T>(new HttpRequestMessage(HttpMethod.Get, ruta), SinConexion(), cancelacion);
+        EnviarAsync<T>(new HttpRequestMessage(HttpMethod.Get, ruta), "", cancelacion);
 
     private Task<TicketDetalle> EscribirAsync<TCuerpo>(
         HttpMethod metodo, string ruta, TCuerpo cuerpo, CancellationToken cancelacion)
@@ -86,18 +95,16 @@ public sealed class ClienteTickets(HttpClient http)
         };
 
         // Sin respuesta no se sabe si la API alcanzó a guardar: repetir a ciegas podría duplicar.
-        var sinRespuesta = $"{SinConexion()} El cambio pudo haberse guardado: compruébalo antes de repetirlo.";
-        return EnviarAsync<TicketDetalle>(solicitud, sinRespuesta, cancelacion);
+        const string aviso = " El cambio pudo haberse guardado: compruébalo antes de repetirlo.";
+        return EnviarAsync<TicketDetalle>(solicitud, aviso, cancelacion);
     }
 
+    /// <param name="aviso">Se agrega a los fallos tras los que no se sabe si la API guardó el cambio.</param>
     private async Task<T> EnviarAsync<T>(
-        HttpRequestMessage solicitud, string sinRespuesta, CancellationToken cancelacion)
+        HttpRequestMessage solicitud, string aviso, CancellationToken cancelacion)
     {
         using var _ = solicitud;
-        if (http.DefaultRequestHeaders.Authorization is null)
-        {
-            throw new ErrorTickets($"Falta el token. {AyudaToken}");
-        }
+        ComprobarConfiguracion();
 
         try
         {
@@ -108,19 +115,33 @@ public sealed class ClienteTickets(HttpClient http)
             }
 
             return await respuesta.Content.ReadFromJsonAsync<T>(Json, cancelacion)
-                ?? throw new ErrorTickets("La API devolvió una respuesta vacía.");
+                ?? throw new ErrorTickets($"La API devolvió una respuesta vacía.{aviso}");
         }
         catch (HttpRequestException)
         {
-            throw new ErrorTickets(sinRespuesta);
+            throw new ErrorTickets(SinConexion() + aviso);
         }
         catch (TaskCanceledException) when (!cancelacion.IsCancellationRequested)
         {
-            throw new ErrorTickets(sinRespuesta);
+            throw new ErrorTickets(SinConexion() + aviso);
         }
         catch (JsonException)
         {
-            throw new ErrorTickets("La respuesta de la API no se pudo leer. Revisa TICKETS_API_URL.");
+            throw new ErrorTickets($"La respuesta de la API no se pudo leer. Revisa TICKETS_API_URL.{aviso}");
+        }
+    }
+
+    private void ComprobarConfiguracion()
+    {
+        if (http.BaseAddress is null)
+        {
+            throw new ErrorTickets(
+                "TICKETS_API_URL no es una dirección válida; usa, por ejemplo, http://localhost:5180.");
+        }
+
+        if (http.DefaultRequestHeaders.Authorization is null)
+        {
+            throw new ErrorTickets($"Falta el token. {AyudaToken}");
         }
     }
 
