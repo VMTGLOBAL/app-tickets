@@ -19,6 +19,10 @@ public static class Formato
 
     public static string Texto(Enum valor) => Rotulos.De(valor);
 
+    /// <summary>«Lucía Paredes» da «LP», para el círculo del responsable.</summary>
+    public static string Iniciales(string nombre) => string.Concat(
+        nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0], CultureInfo.InvariantCulture)));
+
     /// <summary>Convierte «a, b ,c» en la lista que espera la API.</summary>
     public static List<string> Etiquetas(string texto) =>
         [.. texto.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];

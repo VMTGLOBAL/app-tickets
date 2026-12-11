@@ -1,9 +1,9 @@
 <div class="menu-transiciones">
     @if (Desplegable)
     {
-        <button type="button" class="boton secundario" aria-expanded="@(Abierto ? "true" : "false")"
-                aria-label="Mover @Clave" @onclick="AlAlternar">
-            Mover
+        <button type="button" class="disparador" aria-expanded="@(Abierto ? "true" : "false")"
+                aria-label="Mover @Clave" title="Mover" @onclick="AlAlternar">
+            <Icono Nombre="puntos" />
         </button>
     }
     @if (!Desplegable || Abierto)

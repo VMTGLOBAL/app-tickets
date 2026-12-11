@@ -1,12 +1,28 @@
-.navegacion-proyecto {
+.barra-proyecto {
     display: flex;
     flex-wrap: wrap;
-    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
     margin-bottom: 0.75rem;
 }
 
+.pestanas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
 /* Los enlaces los dibuja NavLink, por eso ::deep. */
-.navegacion-proyecto ::deep a.active {
+.pestanas ::deep a {
+    padding: 0.45rem 1rem;
+    border-radius: 0.625rem;
+    color: var(--texto-suave);
+    text-decoration: none;
+}
+
+.pestanas ::deep a.active {
     color: var(--navy);
+    background: var(--activo);
     font-weight: bold;
 }

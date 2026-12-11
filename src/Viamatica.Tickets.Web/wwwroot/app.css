@@ -15,6 +15,10 @@
     --velo: rgba(31, 56, 100, 0.55);
     --error: #A4161A;
     --aviso: #FFF6E0;
+    /* Opción elegida: sobre fondo claro y sobre navy. */
+    --activo: rgba(67, 145, 237, 0.12);
+    --activo-navy: rgba(255, 255, 255, 0.14);
+    --sombra: rgba(0, 0, 0, 0.11);
 
     --prioridad-baja: #4A5568;
     --prioridad-media: #2F5496;
@@ -75,6 +79,26 @@ a {
     padding: 1rem;
 }
 
+.icono {
+    width: 1.5rem;
+    height: 1.5rem;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Se lee en voz alta pero no se ve. */
+.solo-lector {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 input,
 select,
 textarea,
@@ -90,7 +114,7 @@ textarea {
     color: var(--texto);
     background: var(--blanco);
     border: 1px solid var(--texto-suave);
-    border-radius: 4px;
+    border-radius: 0.5rem;
 }
 
 /* Las casillas no ocupan todo el ancho. */
@@ -129,9 +153,14 @@ input[type="checkbox"] {
     color: var(--tinta);
     background: var(--cian-oscuro);
     border: 1px solid var(--cian-oscuro);
-    border-radius: 4px;
+    border-radius: 0.625rem;
     font-weight: bold;
     cursor: pointer;
+}
+
+a.boton {
+    display: inline-block;
+    text-decoration: none;
 }
 
 .boton.secundario {
@@ -163,10 +192,10 @@ input[type="checkbox"] {
 }
 
 .tarjeta {
-    padding: 0.75rem;
+    padding: 1rem 1.25rem;
     background: var(--tarjeta);
     border: 1px solid var(--borde);
-    border-radius: 6px;
+    border-radius: 1.25rem;
 }
 
 .tarjeta p,
@@ -178,7 +207,12 @@ input[type="checkbox"] {
     margin: 1rem 0;
     padding: 0.75rem;
     background: var(--gris);
-    border-radius: 6px;
+    border-radius: 0.625rem;
+}
+
+/* Dentro de un bloque gris, las tarjetas se separan por el color. */
+.bloque .tarjeta {
+    border-color: var(--blanco);
 }
 
 summary {

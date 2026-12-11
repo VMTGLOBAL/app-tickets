@@ -1,8 +1,6 @@
 <a href="@($"/tickets/{Ticket.Clave}")">@Ticket.Clave · @Ticket.Titulo</a>
-<p class="suave">
-    @Formato.Texto(Ticket.Tipo) · @(Ticket.Responsable?.Nombre ?? "Sin responsable") ·
-    actualizado el @Formato.Fecha(Ticket.ActualizadoEl)
-</p>
+<p class="suave">@Formato.Texto(Ticket.Tipo) · actualizado el @Formato.Fecha(Ticket.ActualizadoEl)</p>
+<p><Responsable Persona="Ticket.Responsable" ConNombre="true" /></p>
 <p class="acciones">
     <InsigniaCategoria Categoria="Ticket.Categoria" Texto="@Ticket.Estado" />
     <InsigniaPrioridad Prioridad="Ticket.Prioridad" />

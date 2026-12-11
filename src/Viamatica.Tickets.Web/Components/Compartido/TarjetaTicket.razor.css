@@ -1,0 +1,73 @@
+.tarjeta-ticket {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    padding: 1.25rem 1.5rem;
+    cursor: grab;
+}
+
+.tarjeta-ticket > * {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+.tarjeta-ticket > .meta {
+    grid-column: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    font-size: 0.85rem;
+}
+
+.tipo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--texto-suave);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.punto {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--azul);
+}
+
+h3 {
+    font-size: 1.15rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.detalles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.pie {
+    margin-top: 0.5rem;
+}
+
+/*
+ * El menú es otro componente. Con «contents» su botón ocupa la esquina de la tarjeta
+ * y la lista de transiciones, la fila siguiente.
+ */
+.tarjeta-ticket ::deep .menu-transiciones {
+    display: contents;
+}
+
+.tarjeta-ticket ::deep .disparador {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.tarjeta-ticket ::deep .menu-transiciones > ul,
+.tarjeta-ticket ::deep .menu-transiciones > p {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin: 0;
+}

@@ -1,16 +1,27 @@
-.cabecera {
+.app {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-    padding: 0.75rem 1rem;
-    background: var(--navy);
+    flex-direction: column;
+    min-height: 100vh;
 }
 
-.cabecera .marca {
-    color: var(--blanco);
-    font-family: Cambria, Caladea, Georgia, serif;
-    font-size: 1.25rem;
-    text-decoration: none;
+.principal {
+    flex: 1;
+    /* Sin esto, un tablero ancho ensancha toda la página en lugar de desplazarse. */
+    min-width: 0;
+}
+
+.barra-superior {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 1rem;
+}
+
+@media (min-width: 900px) {
+    .app {
+        flex-direction: row;
+    }
+
+    .barra-superior {
+        padding: 0 2rem;
+    }
 }

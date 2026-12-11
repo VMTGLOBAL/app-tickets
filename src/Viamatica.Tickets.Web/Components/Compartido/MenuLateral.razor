@@ -1,0 +1,38 @@
+@inherits PaginaBase
+
+<div class="menu" @onkeydown="TeclaPulsada">
+    <div class="cabecera-menu">
+        <a class="marca" href="">VIAMATICA Tickets</a>
+        @if (Sesion.Usuario is not null)
+        {
+            <button type="button" class="alternar" aria-label="Menú principal" aria-controls="menu-principal"
+                    aria-expanded="@(abierto ? "true" : "false")" @onclick="() => abierto = !abierto">
+                <Icono Nombre="menu" />
+            </button>
+        }
+    </div>
+
+    @if (Sesion.Usuario is { } usuario)
+    {
+        <nav id="menu-principal" class="enlaces @(abierto ? "abierto" : null)" aria-label="Principal"
+             @onclick="() => abierto = false">
+            <NavLink href="" Match="NavLinkMatch.All"><Icono Nombre="rejilla" /> Mis tickets</NavLink>
+            <NavLink href="proyectos"><Icono Nombre="tablero" /> Proyectos</NavLink>
+            @if (usuario.EsAdministrador)
+            {
+                <NavLink href="usuarios"><Icono Nombre="ajustes" /> Usuarios</NavLink>
+            }
+        </nav>
+    }
+</div>
+
+@code {
+    private bool abierto;
+
+    protected override bool EsPublica => true;
+
+    private void TeclaPulsada(KeyboardEventArgs tecla)
+    {
+        if (tecla.Key == "Escape") abierto = false;
+    }
+}

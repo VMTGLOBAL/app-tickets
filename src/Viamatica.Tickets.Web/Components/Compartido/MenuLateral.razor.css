@@ -1,0 +1,84 @@
+/* Primero para celular: una barra navy y los enlaces se despliegan con el botón. */
+.menu {
+    background: var(--navy);
+    box-shadow: 0 0 0.75rem var(--sombra);
+}
+
+.cabecera-menu {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+}
+
+.marca {
+    color: var(--blanco);
+    font-family: Cambria, Caladea, Georgia, serif;
+    font-size: 1.15rem;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.alternar {
+    display: grid;
+    place-items: center;
+    padding: 0.35rem;
+    color: var(--blanco);
+    background: transparent;
+    border: 1px solid var(--blanco);
+    border-radius: 0.5rem;
+    cursor: pointer;
+}
+
+.enlaces {
+    display: none;
+    padding-bottom: 0.5rem;
+}
+
+.enlaces.abierto {
+    display: grid;
+    gap: 0.25rem;
+}
+
+/* Los enlaces los dibuja NavLink y el ícono es otro componente, por eso ::deep. */
+.enlaces ::deep a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.5rem;
+    color: var(--blanco);
+    text-decoration: none;
+}
+
+.enlaces ::deep a.active {
+    background: var(--activo-navy);
+    font-weight: bold;
+}
+
+.enlaces ::deep a.active .icono {
+    color: var(--cian);
+}
+
+@media (min-width: 900px) {
+    .menu {
+        flex: 0 0 14rem;
+    }
+
+    .cabecera-menu {
+        padding: 1.5rem 1.5rem 2rem;
+    }
+
+    .alternar {
+        display: none;
+    }
+
+    .enlaces,
+    .enlaces.abierto {
+        display: grid;
+        gap: 1rem;
+        position: sticky;
+        top: 1rem;
+    }
+}
