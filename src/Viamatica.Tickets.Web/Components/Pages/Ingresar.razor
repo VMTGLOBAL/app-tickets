@@ -1,25 +1,87 @@
 @page "/ingresar"
+@layout Layout.LayoutIngreso
 @inherits PaginaBase
 
 <PageTitle>Ingresar</PageTitle>
 
-<h1>Ingresar</h1>
+<div class="ingreso">
+    <section class="presentacion" aria-label="VIAMATICA Tickets">
+        <p class="marca">
+            <Icono Nombre="ticket" />
+            VIAMATICA Tickets
+        </p>
+        <p class="lema">El trabajo del equipo, en un solo tablero.</p>
+        <p class="resumen">Revisa lo que tienes asignado, muévelo de estado y deja constancia de cómo se resolvió.</p>
 
-<EstadoPagina Cargando="Cargando">
-    @if (Error is not null)
-    {
-        <p class="mensaje error" role="alert">@Error</p>
-    }
-    <form class="formulario" @onsubmit="IngresarAsync">
-        <label>Alias <input autocomplete="username" @bind="alias" /></label>
-        <label>Clave <input type="password" autocomplete="current-password" @bind="clave" /></label>
-        <button type="submit" class="boton">Ingresar</button>
-    </form>
-</EstadoPagina>
+        @* Dibujo decorativo de un tablero; no muestra datos. *@
+        <div class="mini-tablero" aria-hidden="true">
+            <div class="mini-columna">
+                <span class="linea clara corta"></span>
+                <div class="mini-tarjeta">
+                    <PuntoTipo Tipo="TipoTicket.Error" />
+                    <span class="linea oscura larga"></span>
+                    <span class="linea clara media"></span>
+                </div>
+                <div class="mini-tarjeta">
+                    <PuntoTipo Tipo="TipoTicket.Historia" />
+                    <span class="linea oscura media"></span>
+                </div>
+            </div>
+            <div class="mini-columna">
+                <span class="linea cian media"></span>
+                <div class="mini-tarjeta">
+                    <PuntoTipo Tipo="TipoTicket.Mejora" />
+                    <span class="linea oscura larga"></span>
+                    <span class="persona"></span>
+                </div>
+            </div>
+            <div class="mini-columna">
+                <span class="linea clara corta"></span>
+                <div class="mini-tarjeta">
+                    <PuntoTipo Tipo="TipoTicket.Tarea" />
+                    <span class="linea oscura media"></span>
+                </div>
+                <div class="mini-tarjeta">
+                    <PuntoTipo Tipo="TipoTicket.Error" />
+                    <span class="linea oscura larga"></span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main class="acceso">
+        <div class="caja">
+            <h1>Ingresar</h1>
+            <p class="suave">Entra con tu alias y tu clave.</p>
+
+            <EstadoPagina Cargando="Cargando">
+                @if (Error is not null)
+                {
+                    <p class="mensaje error" role="alert">@Error</p>
+                }
+                <form @onsubmit="IngresarAsync">
+                    <label>Alias <input autocomplete="username" @bind="alias" /></label>
+                    <div class="campo-clave">
+                        <label for="clave">Clave</label>
+                        <div class="fila">
+                            <input id="clave" type="@(verClave ? "text" : "password")" autocomplete="current-password" @bind="clave" />
+                            <button type="button" class="ver" aria-controls="clave" @onclick="() => verClave = !verClave">
+                                @(verClave ? "Ocultar" : "Mostrar")<span class="solo-lector"> la clave</span>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="entrar">Ingresar</button>
+                </form>
+                <p class="suave ayuda">¿Olvidaste tu clave? Pídele a un administrador que la restablezca.</p>
+            </EstadoPagina>
+        </div>
+    </main>
+</div>
 
 @code {
     private string alias = "";
     private string clave = "";
+    private bool verClave;
 
     [SupplyParameterFromQuery] public string? Volver { get; set; }
 
@@ -34,7 +96,7 @@
     private Task IngresarAsync() => Ejecutar(async () =>
     {
         var ingreso = await Api.IngresarAsync(new IngresarSolicitud(alias.Trim(), clave));
-        clave = "";
+        (clave, verClave) = ("", false);
         await Sesion.IniciarAsync(ingreso);
         Continuar();
     });

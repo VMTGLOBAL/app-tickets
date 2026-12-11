@@ -18,6 +18,8 @@
     /* Opción elegida: sobre fondo claro y sobre navy. */
     --activo: rgba(67, 145, 237, 0.12);
     --activo-navy: rgba(255, 255, 255, 0.14);
+    /* Texto secundario sobre navy. */
+    --celeste: #C9D6EE;
     --sombra: rgba(0, 0, 0, 0.11);
 
     --prioridad-baja: #4A5568;

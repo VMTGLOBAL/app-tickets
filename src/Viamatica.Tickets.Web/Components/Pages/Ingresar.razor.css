@@ -1,0 +1,209 @@
+/* Primero para celular: cabecera navy y el formulario debajo. */
+.ingreso {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: var(--navy);
+}
+
+.presentacion {
+    padding: 2.5rem 1.5rem 2rem;
+    color: var(--blanco);
+}
+
+.presentacion p {
+    margin: 0;
+}
+
+.marca {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-family: Cambria, Caladea, Georgia, serif;
+    font-size: 1.35rem;
+    font-weight: bold;
+}
+
+/* El ícono es otro componente, por eso ::deep. */
+.marca ::deep .icono {
+    width: 2.1rem;
+    height: 2.1rem;
+    color: var(--cian);
+}
+
+.presentacion .lema {
+    margin-top: 1rem;
+    max-width: 29rem;
+    font-family: Cambria, Caladea, Georgia, serif;
+    font-size: 1.6rem;
+    font-weight: bold;
+    line-height: 1.2;
+}
+
+.presentacion .resumen,
+.mini-tablero {
+    display: none;
+}
+
+.acceso {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    padding: 2rem 1.5rem;
+    background: var(--blanco);
+    border-radius: 1.5rem 1.5rem 0 0;
+}
+
+.caja {
+    width: 100%;
+    max-width: 24rem;
+}
+
+h1 {
+    margin: 0;
+    font-size: 2rem;
+}
+
+/* El título recibe el foco al abrir la página, pero no es un control. */
+h1:focus-visible {
+    outline: none;
+}
+
+.caja > p {
+    margin-top: 0.35rem;
+}
+
+form {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 1.25rem;
+}
+
+label {
+    font-weight: bold;
+}
+
+input {
+    display: block;
+    min-height: 3rem;
+    margin-top: 0.35rem;
+    padding: 0 0.85rem;
+    font-weight: normal;
+}
+
+.fila {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.35rem;
+}
+
+.fila input {
+    flex: 1;
+    min-width: 0;
+    margin-top: 0;
+}
+
+.ver {
+    min-width: 5.5rem;
+    color: var(--navy);
+    background: var(--gris);
+    border: 1px solid var(--borde);
+    border-radius: 0.625rem;
+    cursor: pointer;
+}
+
+.entrar {
+    min-height: 3.25rem;
+    color: var(--blanco);
+    background: var(--navy);
+    border: 0;
+    border-radius: 0.625rem;
+    font-size: 1.1rem;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.ayuda {
+    font-size: 0.95rem;
+}
+
+@media (min-width: 900px) {
+    .ingreso {
+        flex-direction: row;
+    }
+
+    .presentacion {
+        flex: 1.15;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 2rem;
+        padding: 3rem 3.5rem;
+    }
+
+    .presentacion .lema {
+        margin-top: auto;
+        font-size: 2.5rem;
+    }
+
+    .presentacion .resumen {
+        display: block;
+        margin-top: -1.25rem;
+        max-width: 28rem;
+        color: var(--celeste);
+    }
+
+    .mini-tablero {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: start;
+        gap: 0.75rem;
+        max-width: 30rem;
+        margin-bottom: auto;
+    }
+
+    .acceso {
+        align-items: center;
+        border-radius: 0;
+    }
+}
+
+.mini-columna,
+.mini-tarjeta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    border-radius: 0.75rem;
+}
+
+.mini-columna {
+    gap: 0.6rem;
+    padding: 0.6rem;
+    background: var(--activo-navy);
+}
+
+.mini-tarjeta {
+    align-self: stretch;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    background: var(--blanco);
+}
+
+.linea {
+    height: 0.45rem;
+    border-radius: 0.25rem;
+}
+
+.corta { width: 45%; }
+.media { width: 65%; }
+.larga { width: 90%; }
+.clara { background: var(--celeste); }
+.cian { background: var(--cian); }
+.oscura { background: var(--navy); }
+
+.mini-tarjeta .persona {
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    background: var(--azul);
+}
