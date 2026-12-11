@@ -1,0 +1,29 @@
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
+
+namespace Viamatica.Tickets.Mcp.Herramientas;
+
+/// <summary>
+/// Devuelve un <see cref="ErrorTickets"/> como resultado de error con su mensaje tal cual.
+/// Sin este filtro, el SDK no entrega al modelo el mensaje de la excepción.
+/// </summary>
+public static class FiltroErrores
+{
+    public static McpRequestHandler<CallToolRequestParams, CallToolResult> Aplicar(
+        McpRequestHandler<CallToolRequestParams, CallToolResult> siguiente) =>
+        async (solicitud, cancelacion) =>
+        {
+            try
+            {
+                return await siguiente(solicitud, cancelacion);
+            }
+            catch (ErrorTickets error)
+            {
+                return new CallToolResult
+                {
+                    IsError = true,
+                    Content = [new TextContentBlock { Text = error.Message }]
+                };
+            }
+        };
+}

@@ -491,3 +491,5 @@ CLAUDE.local.md
 data/privado/
 .claude/worktrees/
 .claude/settings.local.json
+# Publicación local del servidor MCP
+publicado/

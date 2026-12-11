@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "tickets": {
+      "type": "stdio",
+      "command": "dotnet",
+      "args": ["${TICKETS_MCP_DLL}"],
+      "env": {
+        "TICKETS_API_URL": "${TICKETS_API_URL:-http://localhost:5180}",
+        "TICKETS_TOKEN": "${TICKETS_TOKEN}"
+      }
+    }
+  }
+}
